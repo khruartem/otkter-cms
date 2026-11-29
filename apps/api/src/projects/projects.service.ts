@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { OrderingService } from '../ordering/ordering.service.js';
 
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
@@ -20,10 +21,15 @@ import { handleProjectError } from './utils/handle-project-error.js';
 import { projectDetailsInclude } from './config/project-details-include.js';
 import { projectCategoryErrorMessages } from './config/project-category-error-messages.js';
 import { projectPersonErrorMessages } from './config/project-person-error-messages.js';
+import { ProjectOrderingAdapter } from './adapters/project-ordering.adapter.js';
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly orderingService: OrderingService,
+    private readonly projectOrderingAdapter: ProjectOrderingAdapter,
+  ) {}
 
   async findAll(): Promise<ProjectDetails[]> {
     return this.prismaService.project.findMany({
@@ -150,5 +156,9 @@ export class ProjectsService {
     } catch (error) {
       handlePrismaError(error, projectPersonErrorMessages);
     }
+  }
+
+  async reorder(ids: string[]): Promise<void> {
+    await this.orderingService.reorder(ids, this.projectOrderingAdapter);
   }
 }

@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 
 import { ProjectsService } from './projects.service.js';
@@ -24,6 +25,7 @@ import type {
   ProjectCategory,
   ProjectPerson,
 } from '../generated/prisma/client.js';
+import { ReorderDto } from './dto/reorder.dto.js';
 
 @Controller('projects')
 export class ProjectsController {
@@ -55,6 +57,14 @@ export class ProjectsController {
     const project = await this.projectsService.create(dto);
 
     return this.projectResponseMapper.toDto(project);
+  }
+
+  @Put('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorderProjects(@Body() dto: ReorderDto): Promise<void> {
+    const { ids } = dto;
+
+    await this.projectsService.reorder(ids);
   }
 
   @Patch(':id')
