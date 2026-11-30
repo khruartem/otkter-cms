@@ -34,6 +34,7 @@ export class ProjectsService {
   async findAll(): Promise<ProjectDetails[]> {
     return this.prismaService.project.findMany({
       include: projectDetailsInclude,
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
   }
 
