@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { Prisma } from '../../generated/prisma/client.js';
-
-import { OrderingAdapter } from '../../ordering/types.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import type { OrderingAdapter } from '../../ordering/types.js';
 
 @Injectable()
 export class ProjectOrderingAdapter implements OrderingAdapter {
@@ -16,6 +15,7 @@ export class ProjectOrderingAdapter implements OrderingAdapter {
         },
       },
       select: { id: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -43,6 +43,19 @@ export class ProjectOrderingAdapter implements OrderingAdapter {
       },
       data: {
         sortOrder,
+      },
+    });
+  }
+
+  async findById(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<{ id: string; sortOrder: number | null } | null> {
+    return tx.project.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        sortOrder: true,
       },
     });
   }
