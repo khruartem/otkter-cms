@@ -14,7 +14,7 @@ export class OrderingService {
     }
 
     await this.prismaService.$transaction(async (tx) => {
-      await tx.$queryRaw`
+      await tx.$executeRaw`
         SELECT pg_advisory_xact_lock(hashtextextended(${adapter.lockKey}::text, 0::bigint))
       `;
       const ordered = await adapter.findOrdered(tx);
