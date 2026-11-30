@@ -27,11 +27,6 @@ export class CreateProjectDto {
   description?: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  sortOrder?: number;
-
-  @IsOptional()
   @IsUUID()
   imageId?: string;
 
