@@ -78,9 +78,14 @@ export class ProjectsService {
 
   async remove(id: string): Promise<void> {
     try {
-      await this.prismaService.project.delete({
-        where: { id },
-      });
+      await this.orderingService.removeEntity(
+        this.projectOrderingAdapter,
+        (tx) =>
+          tx.project.delete({
+            where: { id },
+            select: { sortOrder: true },
+          }),
+      );
     } catch (error) {
       handleProjectError(error);
     }

@@ -1,5 +1,9 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
+export type DeleteCallback = (
+  tx: Prisma.TransactionClient,
+) => Promise<{ sortOrder: number | null }>;
+
 export interface OrderingAdapter {
   findOrdered(tx: Prisma.TransactionClient): Promise<{ id: string }[]>;
 

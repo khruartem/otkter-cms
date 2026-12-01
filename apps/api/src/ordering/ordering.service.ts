@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 import { areIdsEqual } from './utils/areIdsEqual.js';
 
-import type { OrderingAdapter } from './types.js';
+import type { DeleteCallback, OrderingAdapter } from './types.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
@@ -116,6 +116,24 @@ export class OrderingService {
       const filteredIds = ids.filter((itemId) => itemId !== id);
 
       await this.applyOrder(filteredIds, tx, adapter);
+    });
+  }
+
+  async removeEntity(
+    adapter: OrderingAdapter,
+    onDelete: DeleteCallback,
+  ): Promise<void> {
+    await this.prismaService.$transaction(async (tx) => {
+      await this.acquireOrderingLock(tx, adapter);
+
+      const item = await onDelete(tx);
+
+      if (item.sortOrder !== null) {
+        const ordered = await adapter.findOrdered(tx);
+
+        const ids = ordered.map((item) => item.id);
+        await this.applyOrder(ids, tx, adapter);
+      }
     });
   }
 }
