@@ -162,4 +162,12 @@ export class ProjectsService {
   async reorder(ids: string[]): Promise<void> {
     await this.orderingService.reorder(ids, this.projectOrderingAdapter);
   }
+
+  async insertIntoOrder(id: string, position: number): Promise<void> {
+    await this.orderingService.insertIntoOrder(
+      id,
+      position,
+      this.projectOrderingAdapter,
+    );
+  }
 }

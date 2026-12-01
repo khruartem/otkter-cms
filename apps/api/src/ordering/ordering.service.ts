@@ -85,7 +85,7 @@ export class OrderingService {
         Number.isInteger(position)
       )) {
         throw new BadRequestException(
-          'Передана некорректная позиция элемента массива',
+          `Позиция должна быть целым числом от 1 до ${ordered.length + 1}.`,
         );
       }
 
