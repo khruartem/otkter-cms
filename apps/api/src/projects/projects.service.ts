@@ -78,9 +78,14 @@ export class ProjectsService {
 
   async remove(id: string): Promise<void> {
     try {
-      await this.prismaService.project.delete({
-        where: { id },
-      });
+      await this.orderingService.removeEntity(
+        this.projectOrderingAdapter,
+        (tx) =>
+          tx.project.delete({
+            where: { id },
+            select: { sortOrder: true },
+          }),
+      );
     } catch (error) {
       handleProjectError(error);
     }
@@ -161,5 +166,17 @@ export class ProjectsService {
 
   async reorder(ids: string[]): Promise<void> {
     await this.orderingService.reorder(ids, this.projectOrderingAdapter);
+  }
+
+  async insertIntoOrder(id: string, position: number): Promise<void> {
+    await this.orderingService.insertIntoOrder(
+      id,
+      position,
+      this.projectOrderingAdapter,
+    );
+  }
+
+  async removeFromOrder(id: string): Promise<void> {
+    await this.orderingService.removeFromOrder(id, this.projectOrderingAdapter);
   }
 }

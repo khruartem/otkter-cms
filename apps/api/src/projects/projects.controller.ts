@@ -26,6 +26,7 @@ import type {
   ProjectPerson,
 } from '../generated/prisma/client.js';
 import { ReorderDto } from './dto/reorder.dto.js';
+import { InsertIntoOrderDto } from './dto/insert-into-order.dto.js';
 
 @Controller('projects')
 export class ProjectsController {
@@ -65,6 +66,25 @@ export class ProjectsController {
     const { ids } = dto;
 
     await this.projectsService.reorder(ids);
+  }
+
+  @Put(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async insertProjectIntoOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InsertIntoOrderDto,
+  ): Promise<void> {
+    const { position } = dto;
+
+    await this.projectsService.insertIntoOrder(id, position);
+  }
+
+  @Delete(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteProjectFromOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.projectsService.removeFromOrder(id);
   }
 
   @Patch(':id')
