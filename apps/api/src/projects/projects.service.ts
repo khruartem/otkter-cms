@@ -170,4 +170,8 @@ export class ProjectsService {
       this.projectOrderingAdapter,
     );
   }
+
+  async removeFromOrder(id: string): Promise<void> {
+    await this.orderingService.removeFromOrder(id, this.projectOrderingAdapter);
+  }
 }

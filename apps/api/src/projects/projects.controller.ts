@@ -79,6 +79,14 @@ export class ProjectsController {
     await this.projectsService.insertIntoOrder(id, position);
   }
 
+  @Delete(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteProjectFromOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.projectsService.removeFromOrder(id);
+  }
+
   @Patch(':id')
   async updateProject(
     @Param('id', ParseUUIDPipe) id: string,

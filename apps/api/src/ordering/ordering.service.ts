@@ -95,4 +95,27 @@ export class OrderingService {
       await this.applyOrder(ids, tx, adapter);
     });
   }
+
+  async removeFromOrder(id: string, adapter: OrderingAdapter): Promise<void> {
+    await this.prismaService.$transaction(async (tx) => {
+      await this.acquireOrderingLock(tx, adapter);
+
+      const item = await adapter.findById(tx, id);
+
+      if (!item) {
+        throw new NotFoundException('Объект не найден.');
+      }
+
+      if (item.sortOrder === null) {
+        throw new ConflictException('Объект уже исключен из сортировки.');
+      }
+
+      const ordered = await adapter.findOrdered(tx);
+
+      const ids = ordered.map((item) => item.id);
+      const filteredIds = ids.filter((itemId) => itemId !== id);
+
+      await this.applyOrder(filteredIds, tx, adapter);
+    });
+  }
 }
