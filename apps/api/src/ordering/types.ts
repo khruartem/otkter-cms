@@ -2,7 +2,7 @@ import { Prisma } from '../generated/prisma/client.js';
 
 export interface OrderingAdapter {
   findOrdered(tx: Prisma.TransactionClient): Promise<{ id: string }[]>;
-  clearOrdered(tx: Prisma.TransactionClient): Promise<void>;
+  clearOrder(tx: Prisma.TransactionClient): Promise<void>;
   setOrder(
     tx: Prisma.TransactionClient,
     id: string,

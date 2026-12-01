@@ -1,12 +1,41 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { OrderingAdapter } from './types.js';
+
 import { areIdsEqual } from './utils/areIdsEqual.js';
+
+import type { OrderingAdapter } from './types.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class OrderingService {
   constructor(private readonly prismaService: PrismaService) {}
+
+  private async acquireOrderingLock(
+    tx: Prisma.TransactionClient,
+    adapter: OrderingAdapter,
+  ): Promise<void> {
+    await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${adapter.lockKey}::text, 0::bigint))
+      `;
+  }
+
+  private async applyOrder(
+    ids: string[],
+    tx: Prisma.TransactionClient,
+    adapter: OrderingAdapter,
+  ): Promise<void> {
+    await adapter.clearOrder(tx);
+
+    for (let i = 0; i < ids.length; i++) {
+      await adapter.setOrder(tx, ids[i], i + 1);
+    }
+  }
 
   async reorder(ids: string[], adapter: OrderingAdapter): Promise<void> {
     if (new Set(ids).size !== ids.length) {
@@ -14,9 +43,8 @@ export class OrderingService {
     }
 
     await this.prismaService.$transaction(async (tx) => {
-      await tx.$executeRaw`
-        SELECT pg_advisory_xact_lock(hashtextextended(${adapter.lockKey}::text, 0::bigint))
-      `;
+      await this.acquireOrderingLock(tx, adapter);
+
       const ordered = await adapter.findOrdered(tx);
 
       if (!areIdsEqual(ids, ordered)) {
@@ -27,11 +55,44 @@ export class OrderingService {
 
       if (ids.length === 0) return;
 
-      await adapter.clearOrdered(tx);
+      await this.applyOrder(ids, tx, adapter);
+    });
+  }
 
-      for (let i = 0; i < ids.length; i++) {
-        await adapter.setOrder(tx, ids[i], i + 1);
+  async insertIntoOrder(
+    id: string,
+    position: number,
+    adapter: OrderingAdapter,
+  ): Promise<void> {
+    await this.prismaService.$transaction(async (tx) => {
+      await this.acquireOrderingLock(tx, adapter);
+
+      const item = await adapter.findById(tx, id);
+
+      if (!item) {
+        throw new NotFoundException('Объект не найден.');
       }
+
+      if (item.sortOrder !== null) {
+        throw new ConflictException('Объект уже участвует в сортировке.');
+      }
+
+      const ordered = await adapter.findOrdered(tx);
+
+      if (!(
+        position >= 1 &&
+        position <= ordered.length + 1 &&
+        Number.isInteger(position)
+      )) {
+        throw new BadRequestException(
+          'Передана некорректная позиция элемента массива',
+        );
+      }
+
+      const ids = ordered.map((item) => item.id);
+      ids.splice(position - 1, 0, item.id);
+
+      await this.applyOrder(ids, tx, adapter);
     });
   }
 }

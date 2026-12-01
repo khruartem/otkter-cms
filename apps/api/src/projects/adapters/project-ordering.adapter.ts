@@ -19,7 +19,7 @@ export class ProjectOrderingAdapter implements OrderingAdapter {
     });
   }
 
-  async clearOrdered(tx: Prisma.TransactionClient): Promise<void> {
+  async clearOrder(tx: Prisma.TransactionClient): Promise<void> {
     await tx.project.updateMany({
       where: {
         sortOrder: {
