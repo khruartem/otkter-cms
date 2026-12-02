@@ -8,7 +8,7 @@ import { ProjectPhotosController } from './project-photos.controller.js';
 import { PersonPhotosController } from './person-photos.controller.js';
 
 import { PhotosService } from './photos.service.js';
-import { PhotoResponseMapper } from './mapper/photo-response.mapper.js';
+import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
 
 @Module({
   providers: [PhotosService, PhotoResponseMapper],

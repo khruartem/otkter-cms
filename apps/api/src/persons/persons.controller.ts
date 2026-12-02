@@ -9,15 +9,18 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 
 import { PersonsService } from './persons.service.js';
-import { PersonResponseMapper } from './mapper/person-response.mapper.js';
+import { PersonResponseMapper } from './mappers/person-response.mapper.js';
 
-import type { CreatePersonDto } from './dto/create-person.dto.js';
+import { CreatePersonDto } from './dto/create-person.dto.js';
 import type { ResponsePersonDto } from './dto/response-person.dto.js';
-import type { UpdatePersonDto } from './dto/update-person.dto.js';
-import type { AddPersonCategoryDto } from './dto/add-person-category.dto.js';
+import { UpdatePersonDto } from './dto/update-person.dto.js';
+import { AddPersonCategoryDto } from './dto/add-person-category.dto.js';
+import { ReorderDto } from '../ordering/dto/reorder.dto.js';
+import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 
 import type { PersonCategory } from '../generated/prisma/client.js';
 
@@ -49,6 +52,33 @@ export class PersonsController {
     const person = await this.personsService.findOne(id);
 
     return this.personResponseMapper.toDto(person);
+  }
+
+  @Put('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorderProjects(@Body() dto: ReorderDto): Promise<void> {
+    const { ids } = dto;
+
+    await this.personsService.reorder(ids);
+  }
+
+  @Put(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async insertProjectIntoOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InsertIntoOrderDto,
+  ): Promise<void> {
+    const { position } = dto;
+
+    await this.personsService.insertIntoOrder(id, position);
+  }
+
+  @Delete(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteProjectFromOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.personsService.removeFromOrder(id);
   }
 
   @Patch(':id')

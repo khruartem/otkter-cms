@@ -3,8 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { CategoryResponseMapper } from '../../categories/mappers/category-response.mapper.js';
 import { ImageResponseMapper } from '../../images/mappers/image-response.mapper.js';
 import { EventResponseMapper } from '../../events/mappers/event-response.mapper.js';
-import { PersonResponseMapper } from '../../persons/mapper/person-response.mapper.js';
-import { PhotoResponseMapper } from '../../photos/mapper/photo-response.mapper.js';
+import { PersonResponseMapper } from '../../persons/mappers/person-response.mapper.js';
+import { PhotoResponseMapper } from '../../photos/mappers/photo-response.mapper.js';
 
 import { ResponseProjectDto } from '../dto/response-project.dto.js';
 

@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 
 import { SocialMediasService } from './social-medias.service.js';
-import { SocialMediaResponseMapper } from './mapper/social-media-response.mapper.js';
+import { SocialMediaResponseMapper } from './mappers/social-media-response.mapper.js';
 
 import { ResponseSocialMediaDto } from './dto/response-social-media.dto.js';
 import { UpdateSocialMediaDto } from './dto/update-social-media.dto.js';
