@@ -1,7 +1,7 @@
 import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 
 import { PhotosService } from './photos.service.js';
-import { PhotoResponseMapper } from './mapper/photo-response.mapper.js';
+import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
 
 import { CreatePhotoDto } from './dto/create-photo.dto.js';
 import type { ResponsePhotoDto } from './dto/response-photo.dto.js';

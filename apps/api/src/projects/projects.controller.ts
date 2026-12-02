@@ -17,16 +17,16 @@ import { ProjectResponseMapper } from './mappers/project-response.mapper.js';
 
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
-import { ResponseProjectDto } from './dto/response-project.dto.js';
+import type { ResponseProjectDto } from './dto/response-project.dto.js';
 import { AddProjectCategoryDto } from './dto/add-project-category.dto.js';
 import { AddProjectPersonDto } from './dto/add-project-person.dto.js';
+import { ReorderDto } from '../ordering/dto/reorder.dto.js';
+import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 
 import type {
   ProjectCategory,
   ProjectPerson,
 } from '../generated/prisma/client.js';
-import { ReorderDto } from './dto/reorder.dto.js';
-import { InsertIntoOrderDto } from './dto/insert-into-order.dto.js';
 
 @Controller('projects')
 export class ProjectsController {
