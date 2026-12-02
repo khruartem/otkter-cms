@@ -8,6 +8,7 @@ import { AddPersonCategoryDto } from './dto/add-person-category.dto.js';
 
 import { personDetailsInclude } from './config/person-details-include.js';
 import { personCategoryErrorMessages } from './config/person-category-error-messages.js';
+import { personOrderBy } from './config/person-order-by.js';
 
 import { handlePersonError } from './utils/handle-person-error.js';
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
@@ -35,7 +36,7 @@ export class PersonsService {
   async findAll(): Promise<PersonDetails[]> {
     return this.prismaService.person.findMany({
       include: personDetailsInclude,
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      orderBy: personOrderBy,
     });
   }
 
