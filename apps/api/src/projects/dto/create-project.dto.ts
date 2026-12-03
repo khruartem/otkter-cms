@@ -1,11 +1,9 @@
 import {
   IsBoolean,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
-  Min,
   ValidateIf,
 } from 'class-validator';
 
