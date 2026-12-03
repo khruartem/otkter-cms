@@ -56,7 +56,7 @@ export class PersonsController {
 
   @Put('order')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async reorderProjects(@Body() dto: ReorderDto): Promise<void> {
+  async reorderPersons(@Body() dto: ReorderDto): Promise<void> {
     const { ids } = dto;
 
     await this.personsService.reorder(ids);
@@ -64,7 +64,7 @@ export class PersonsController {
 
   @Put(':id/order')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async insertProjectIntoOrder(
+  async insertPersonIntoOrder(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InsertIntoOrderDto,
   ): Promise<void> {
@@ -75,7 +75,7 @@ export class PersonsController {
 
   @Delete(':id/order')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteProjectFromOrder(
+  async deletePersonFromOrder(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     await this.personsService.removeFromOrder(id);
