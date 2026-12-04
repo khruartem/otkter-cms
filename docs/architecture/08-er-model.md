@@ -13,7 +13,7 @@
 - association entities;
 - обязательность участия сущностей в связях.
 
-Физическая реализация в PostgreSQL описывается отдельно в `09-postgresql-schema.md`.
+Физическая реализация в PostgreSQL описывается отдельно в `09-postgresql-schema.md`. Кардинальности отражают схему хранения, а не дополнительные требования публикации. Модель авторизации предстоит спроектировать отдельно.
 
 ---
 
@@ -35,6 +35,8 @@
 - isActive
 - categoryIsAttention
 - publicationStatus
+- createdAt
+- updatedAt
 
 ### Связи
 
@@ -46,10 +48,10 @@ Project 1 ─── 0..N Characteristic
 Project 1 ─── 0..N ProjectMediaMention
 Project 1 ─── 0..N Action
 Project 1 ─── 0..N Event
-Project.image   0..1 ─── 1 Image
-Project.poster  0..1 ─── 1 Image
-Project.preview 0..1 ─── 1 Image
-Project.icon    0..1 ─── 1 Image
+Project.image 0..1 ─── 0..1 Image
+Project.poster 0..1 ─── 0..1 Image
+Project.preview 0..1 ─── 0..1 Image
+Project.icon 0..1 ─── 0..1 Image
 ```
 
 ## Service
@@ -68,6 +70,8 @@ Project.icon    0..1 ─── 1 Image
 - icon
 - categoryIcon
 - publicationStatus
+- createdAt
+- updatedAt
 
 ### Связи
 
@@ -77,11 +81,11 @@ Service 1 ─── 0..N ServicePerson
 Service 1 ─── 0..N Characteristic
 Service 1 ─── 0..N Action
 Service 1 ─── 0..1 CTA
-Service.image   0..1 ─── 1 Image
-Service.poster  0..1 ─── 1 Image
-Service.preview 0..1 ─── 1 Image
-Service.icon    0..1 ─── 1 Image
-Service.categoryIcon 0..1 ─── 1 Image
+Service.image 0..1 ─── 0..1 Image
+Service.poster 0..1 ─── 0..1 Image
+Service.preview 0..1 ─── 0..1 Image
+Service.icon 0..1 ─── 0..1 Image
+Service.categoryIcon 0..1 ─── 0..1 Image
 ```
 
 ## Person
@@ -99,6 +103,8 @@ Service.categoryIcon 0..1 ─── 1 Image
 - preview
 - icon
 - publicationStatus
+- createdAt
+- updatedAt
 
 ### Связи
 
@@ -109,10 +115,10 @@ Person 1 ─── 0..N ProjectPerson
 Person 1 ─── 0..N ServicePerson
 Person 1 ─── 0..N SocialMedia
 Person 1 ─── 0..N PersonMediaMention
-Person.image   0..1 ─── 1 Image
-Person.poster  0..1 ─── 1 Image
-Person.preview 0..1 ─── 1 Image
-Person.icon    0..1 ─── 1 Image
+Person.image 0..1 ─── 0..1 Image
+Person.poster 0..1 ─── 0..1 Image
+Person.preview 0..1 ─── 0..1 Image
+Person.icon 0..1 ─── 0..1 Image
 ```
 
 ## Product
@@ -133,6 +139,8 @@ Person.icon    0..1 ─── 1 Image
 - isAvailable
 - requiresCharacteristics
 - publicationStatus
+- createdAt
+- updatedAt
 
 ### Связи
 
@@ -141,10 +149,10 @@ Product 1 ─── 0..N Photo
 Product 1 ─── 0..N ProductCategory
 Product 1 ─── 0..N ProductCharacteristicList
 Product 1 ─── 0..N Action
-Product.image   0..1 ─── 1 Image
-Product.poster  0..1 ─── 1 Image
-Product.preview 0..1 ─── 1 Image
-Product.icon    0..1 ─── 1 Image
+Product.image 0..1 ─── 0..1 Image
+Product.poster 0..1 ─── 0..1 Image
+Product.preview 0..1 ─── 0..1 Image
+Product.icon 0..1 ─── 0..1 Image
 ```
 
 ## Category
@@ -161,7 +169,7 @@ Product.icon    0..1 ─── 1 Image
 Category 1 ─── 0..N ProjectCategory
 Category 1 ─── 0..N PersonCategory
 Category 1 ─── 0..N ProductCategory
-Category 1 ─── 0..1 Image
+Category 0..N ─── 0..1 Image (icon)
 ```
 
 ## ProjectCategory
@@ -211,6 +219,7 @@ ProductCategory 1 ─── 1 Product
 ### Атрибуты
 
 - id
+- sortOrder
 
 ### Связи
 
@@ -245,6 +254,7 @@ Owner = Project | Service | Product
 ### Атрибуты
 
 - id
+- sortOrder
 - url
 - icon
 - text
@@ -328,13 +338,14 @@ PersonMediaMention 1 ─── 1 Person
 - place
 - dateTime
 - label
-- isActive
 
 ### Связи
 
 ```text
 Event 1 ─── 1..1 Project
 ```
+
+Состояние события вычисляется по календарной дате; `isActive` в модели отсутствует.
 
 ## CTA
 
@@ -414,7 +425,15 @@ ProductCharacteristic 1 ─── 1..1 ProductCharacteristicList
 ### Атрибуты
 
 - id
+- storageKey
+- mimeType
+- width
+- height
+- size
+- createdAt
 
 ### Связи
 
-Нет
+Обратные связи с Project, Service, Person, Product по каждой роли изображения; с Category, Photo, Action, SocialMedia, Characteristic, MediaMention и CTA.
+
+Для отдельных ролей root-сущностей действует уникальность ссылки в пределах типа и роли; остальные связи могут переиспользовать изображение. Все внешние ключи на Image используют RESTRICT. Удаление владельца или ссылки не удаляет Image автоматически.
