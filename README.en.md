@@ -2,335 +2,171 @@
 
 [Русский](./README.md) | **English**
 
-Content Management System for the **Открытая Территория** website.
+A content management system for the [Открытая Территория (Open Territory)](https://otkter.ru/) creative association website.
 
-The project is being developed as a full-stack application with a focus on software architecture, domain modeling, API design, code quality, testing, and production engineering practices.
+The project is being developed as a full-stack application with a focus on domain modeling, software architecture, code quality, testing, and production engineering practices.
 
 ## About
 
-**OTKTER CMS** is an administration system for managing content published on the Открытая Территория website.
+The CMS is designed to manage projects, services, people, and merchandise, including their categories, galleries, images, events, participants, and other related content. The public website will eventually consume published content through the API.
 
-The CMS is designed to manage:
-
-- projects;
-- services;
-- people;
-- categories;
-- media files;
-- additional content and metadata;
-- content publication state.
-
-In addition to solving a real-world problem, the project is used for an in-depth exploration of modern full-stack and backend development — from domain analysis and database design to testing, containerization, and deployment.
-
----
-
-## Architecture
-
-The project is organized as a **monorepo** containing two main applications:
-
-```text
-otkter-cms/
-│
-├── apps/
-│   ├── admin/              # React application
-│   └── api/                # NestJS API
-│
-├── packages/               # Shared packages
-├── docs/                   # Project documentation
-├── docker/                 # Docker configuration
-│
-├── README.md
-├── README.en.md
-├── package.json
-├── pnpm-workspace.yaml
-└── docker-compose.yml
-```
-
-The backend is designed as a **modular monolith**.
-
-```text
-API
-│
-├── Auth
-├── Projects
-├── Services
-├── People
-├── Categories
-├── Media
-└── Common
-```
-
-The architecture will evolve together with the project requirements. Additional infrastructure components will only be introduced when there is a real use case for them.
-
----
-
-## Tech Stack
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- React Router
-- TanStack Query
-- Axios
-- CSS Modules / SCSS
-
-### Backend
-
-- Node.js
-- TypeScript
-- NestJS
-- REST API
-- OpenAPI / Swagger
-
-### Database
-
-- PostgreSQL
-- Prisma ORM
-
-### Authentication
-
-- JWT / HttpOnly Cookies
-- Argon2
-
-### Validation
-
-- DTO
-- class-validator
-- class-transformer
-
-### File Storage
-
-- S3-compatible object storage
-
-### Testing
-
-- Jest
-- Unit tests
-- Integration tests
-- E2E tests
-
-### Infrastructure
-
-- Docker
-- Docker Compose
-- GitHub Actions
-- CI/CD
-
----
-
-## Engineering Principles
-
-### Domain-first design
-
-The project starts with understanding the domain rather than choosing database tables or implementing framework abstractions.
-
-```text
-Domain Analysis
-      ↓
-Use Cases
-      ↓
-Domain Model
-      ↓
-Data Model
-      ↓
-API Design
-      ↓
-Architecture
-      ↓
-Implementation
-```
-
-### Modular architecture
-
-The backend is divided into domain-oriented modules with clearly defined responsibilities and boundaries.
-
-### Explicit contracts
-
-Communication between the frontend and backend is based on explicitly defined API contracts.
-
-### Database fundamentals
-
-Prisma is used as an ORM, but database design is based on an understanding of PostgreSQL, SQL, relational modeling, constraints, indexes, and transactions rather than relying solely on ORM abstractions.
-
-### Production-oriented development
-
-Validation, error handling, security, testing, migrations, logging, and deployment are treated as integral parts of the application architecture.
-
-### No unnecessary complexity
-
-Redis, message queues, brokers, microservices, and other infrastructure components are introduced only when there is a real requirement they need to solve.
-
----
-
-## Documentation
-
-Engineering documentation is stored in the `docs` directory.
-
-Planned structure:
-
-```text
-docs/
-│
-├── domain/
-│   ├── domain-overview.md
-│   ├── glossary.md
-│   ├── use-cases.md
-│   └── domain-model.md
-│
-├── architecture/
-│   ├── database-design.md
-│   ├── architecture.md
-│   └── diagrams/
-│
-├── api/
-│   ├── rest-api.md
-│   └── authentication.md
-│
-└── adr/
-```
-
-Significant architectural decisions will be documented using **Architecture Decision Records (ADR)**.
-
-Examples:
-
-```text
-adr/
-├── 001-use-monorepo.md
-├── 002-use-postgresql.md
-├── 003-use-nestjs.md
-└── 004-use-modular-monolith.md
-```
-
-This makes it possible to understand not only **what** technologies and approaches are used, but also **why** particular architectural decisions were made.
-
----
-
-## Roadmap
-
-### 1. Domain Design
-
-- [ ] Domain Overview
-- [ ] Glossary
-- [ ] Use Cases
-- [ ] Domain Model
-
-### 2. Data Design
-
-- [ ] Entity relationships
-- [ ] ER diagram
-- [ ] PostgreSQL schema
-- [ ] Constraints
-- [ ] Index strategy
-- [ ] Prisma schema
-- [ ] Database migrations
-
-### 3. API Design
-
-- [ ] REST resources
-- [ ] API contracts
-- [ ] Error model
-- [ ] Validation strategy
-- [ ] OpenAPI specification
-
-### 4. Backend
-
-- [ ] NestJS setup
-- [ ] Application configuration
-- [ ] Projects module
-- [ ] Services module
-- [ ] People module
-- [ ] Categories module
-- [ ] Media module
-- [ ] Authentication
-- [ ] Authorization
-- [ ] File storage
-- [ ] Error handling
-- [ ] Logging
-
-### 5. Testing
-
-- [ ] Unit tests
-- [ ] Integration tests
-- [ ] E2E tests
-
-### 6. Frontend
-
-- [ ] Application architecture
-- [ ] Authentication
-- [ ] Projects management
-- [ ] Services management
-- [ ] People management
-- [ ] Media management
-- [ ] API integration
-- [ ] Error handling
-
-### 7. Infrastructure
-
-- [ ] Docker
-- [ ] Docker Compose
-- [ ] PostgreSQL container
-- [ ] CI pipeline
-- [ ] Automated tests
-- [ ] Production deployment
-
-### 8. Production Readiness
-
-- [ ] Structured logging
-- [ ] Health checks
-- [ ] Security review
-- [ ] Performance analysis
-- [ ] Database query analysis
-- [ ] Observability
-
----
-
-## Local Development
-
-Local development instructions will be added as the corresponding project components are implemented.
-
-The development environment will eventually be started using Docker Compose:
-
-```bash
-docker compose up
-```
-
-Individual applications will also support local development:
-
-```bash
-pnpm install
-pnpm dev
-```
-
----
+Alongside solving a real-world problem, the project is an in-depth exploration of modern backend and full-stack development, from domain modeling and PostgreSQL to application operations.
 
 ## Project Status
 
-🚧 **Active development**
+🚧 **Active backend development. Next milestone: ServicesModule.**
 
-The project is currently in the **domain analysis and system design phase**.
+| Area | Status |
+|---|---|
+| Domain and database | 22 Prisma models, PostgreSQL, SQL migrations, and integrity constraints |
+| Projects / Persons | CRUD, implemented relationships, global ordering |
+| Categories / Events | Category CRUD and project event management |
+| Storage / Images | S3, image uploads, WebP conversion, metadata, and restricted deletion |
+| Photos / SocialMedias | Operations for implemented owners; local ordering is pending |
+| Ordering | Reusable transactional service with Project and Person adapters |
+| Services / Products | Database models exist; API implementation is pending |
+| Publication / Auth / Public API | Requirements partially defined; implementation pending |
+| Admin frontend / CI/CD | Planned |
 
-Backend implementation will begin after the initial domain model, data model, and API contracts have been defined.
+Global person ordering and rejection of direct position changes through CRUD passed 14 manual test scenarios. This is not an automated test coverage metric. See the [development status](docs/context/DEVELOPMENT_STATUS.md) for details and the current next step.
 
----
+## Architecture
 
-## 👨‍💻 Developer
+An npm workspaces monorepo with a NestJS modular monolith backend. The admin frontend will be added after backend development and a review of the design mockups.
 
-The project is developed and maintained by [@khruartem](https://github.com/khruartem).
+```text
+otkter-cms/
+├── apps/
+│   └── api/                 # NestJS API
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+├── docs/
+│   ├── domain/
+│   ├── architecture/
+│   ├── adr/
+│   └── context/
+├── AGENTS.md
+├── .env.example
+├── compose.yml
+├── prisma.config.ts
+├── package.json
+├── package-lock.json
+├── README.md
+└── README.en.md
+```
 
----
+Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, and Ordering. Configuration is centralized through NestJS ConfigModule.
 
-## 📞 Contact
+### Key design decisions
 
-For questions and suggestions, please contact the project maintainer via GitHub Issues.
+- **Relational integrity:** UUIDs, foreign keys, unique constraints, CHECK constraints, and indexes. Prisma complements rather than replaces SQL knowledge.
+- **Media:** a separate Image model stores metadata and object keys; physical files reside in S3. Any existing reference prevents image deletion (RESTRICT). A public bucket is used for the MVP; direct URL access to draft images is an accepted limitation.
+- **Ordering:** nullable `sortOrder`, contiguous positions from 1 to N, shared logic, domain adapters, transactions, and PostgreSQL advisory locks. Position uniqueness is enforced by the database where the relevant migrations exist. Local ordering scopes are pending integration.
+- **Publication:** independent draft/published states. The target design uses dedicated state transition operations and business validation.
+- **Access:** the target requirement is approved corporate accounts with a single active session across the CMS. The specific authentication mechanism has not yet been finalized.
 
----
+## Tech Stack
 
-**Made with ❤️ for [Открытая Территория](https://otkter.ru/)**
+| Area | Technologies |
+|---|---|
+| Backend | Node.js, TypeScript, NestJS, REST API, DTOs, class-validator, class-transformer |
+| Database | PostgreSQL 17, Prisma ORM, SQL migrations |
+| Media | Yandex Object Storage (S3), AWS SDK, Sharp |
+| Testing and quality | Vitest, Supertest, Oxlint, Prettier; unit, integration, E2E |
+| Infrastructure | npm workspaces, Docker Compose (PostgreSQL) |
+| Frontend (planned) | React, TypeScript, Vite, React Router, TanStack Query, Axios, CSS Modules / SCSS |
+| Future work (planned) | OpenAPI / Swagger, Auth, GitHub Actions, CI/CD, Yandex Cloud deployment |
 
----
+## Engineering Principles
+
+- **Domain-first:** domain analysis → use cases → domain model → data model → API → architecture → implementation.
+- **Modularity and explicit contracts:** clear responsibilities, DTOs, mappers, and error handling.
+- **Production-oriented development:** security, validation, transactions, migrations, testing, and operations are integral parts of the architecture.
+- **No unnecessary complexity:** introduce abstractions and infrastructure components only when there is a demonstrated need.
+
+## Documentation
+
+Project documentation is primarily in Russian. Both README versions are maintained together.
+
+| Section | Purpose |
+|---|---|
+| [Domain](docs/domain/) | Domain overview, terminology, use cases, entities, and business rules |
+| [Architecture](docs/architecture/) | ER model, PostgreSQL schema, publication validation matrix |
+| [ADR](docs/adr/README.md) | Architectural decisions and their rationale |
+| [START_HERE](docs/context/START_HERE.md) | Entry point for project context |
+| [DEVELOPMENT_STATUS](docs/context/DEVELOPMENT_STATUS.md) | Current implementation status and verification results |
+| [ROADMAP](docs/context/ROADMAP.md) | Development plan |
+| [TECHNICAL_DEBT](docs/context/TECHNICAL_DEBT.md) | Technical debt, deferred decisions, and open questions |
+| [AGENTS.md](AGENTS.md) | Working guidelines for AI assistants |
+
+## Roadmap
+
+- [x] Domain modeling, ER model, PostgreSQL, initial migrations
+- [x] API foundation, configuration, image storage, categories
+- [x] Projects and Persons: basic CRUD and global ordering
+- [ ] ServicesModule
+- [ ] ProductsModule
+- [ ] Local ordering for Photo and SocialMedia
+- [ ] Remaining related entities, publication, public API, and authentication
+- [ ] Architecture review and expanded test coverage
+- [ ] Design review and admin frontend
+- [ ] CI/CD, deployment, and public website integration
+
+The sequence of later milestones is refined in [ROADMAP.md](docs/context/ROADMAP.md).
+
+## Local Development
+
+Requirements: Node.js and npm compatible with the project dependencies, Docker with Compose, and access to an S3-compatible bucket. Run the following commands from the repository root.
+
+1. Install dependencies:
+
+   ```bash
+   npm ci
+   ```
+
+2. Create `.env` from `.env.example`. For the local PostgreSQL instance configured in `compose.yml`:
+
+   ```dotenv
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/otkter_cms
+   ```
+
+   Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` for your own test bucket. The API checks bucket access on startup. Do not commit secrets or use production resources for testing.
+
+3. Start PostgreSQL, apply migrations, and generate Prisma Client:
+
+   ```bash
+   docker compose up -d postgres
+   npx prisma migrate deploy
+   npx prisma generate
+   ```
+
+4. Start the API:
+
+   ```bash
+   npm run start:dev -w apps/api
+   ```
+
+   The API is available at `http://localhost:3000` by default. Authentication is not implemented yet; do not expose the development API to the public internet.
+
+### Checks
+
+```bash
+npm run lint -w apps/api
+npm run build -w apps/api
+npm run test -w apps/api
+npm run test:integration -w apps/api
+npm run test:e2e -w apps/api
+```
+
+Integration tests require an appropriately configured environment; use separate test resources. Available test commands do not imply complete coverage of all scenarios.
+
+## Developer and Feedback
+
+Developed and maintained by [@khruartem](https://github.com/khruartem). Questions and suggestions are welcome through [GitHub Issues](https://github.com/khruartem/otkter-cms/issues).
+
+**Made with ❤️ for [Открытая Территория](https://otkter.ru/).**
 
 ## License
 
-MIT
+MIT — declared in the original README; a separate LICENSE file is still to be added to formally document the license terms.

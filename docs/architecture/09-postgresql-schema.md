@@ -1,10 +1,12 @@
 # PostgreSQL Schema
 
+Актуальность: main `e1d18acfe35d6c6af3409f2ef4b0c2022cba8cbb` (03.12.2026). Источник физической реализации — `prisma/schema.prisma` и SQL-миграции вместе. CHECK и partial indexes могут быть определены только в SQL. Документ не утверждает, что все описанные модели уже имеют API.
+
 ## 1. Общие принципы
 
 - PostgreSQL используется как основная реляционная СУБД.
 - Идентификаторы сущностей имеют тип `UUID` и по умолчанию генерируются PostgreSQL через `gen_random_uuid()`.
-- Все временные поля хранятся в UTC.
+- Временные метки хранятся как `TIMESTAMPTZ`; при обмене используются UTC/явный offset. Календарный день события определяется отдельно.
 - Имена таблиц и колонок — в `snake_case`.
 - Для обязательных полей используется `NOT NULL`.
 - Связи между таблицами задаются через `FOREIGN KEY`.
@@ -21,9 +23,7 @@
 - `person_id`
 - `product_id`
 
-Каждый внешний ключ ссылается на соответствующую таблицу.
-
-На уровне PostgreSQL используется `CHECK`, гарантирующий, что заполнен ровно один внешний ключ владельца.
+Каждый внешний ключ ссылается на соответствующую таблицу. На уровне PostgreSQL используется `CHECK`, гарантирующий, что заполнен ровно один внешний ключ владельца.
 
 ```sql
 CHECK (
@@ -41,84 +41,29 @@ CHECK (
 - сохраняется ссылочная целостность средствами PostgreSQL;
 - допустимые типы владельцев задаются явно;
 - не требуется дополнительная техническая сущность;
-- схема остается простой и прозрачной.
+- схема остаётся простой и прозрачной.
 
 ### Почему не `owner_type + owner_id`
 
-Такой подход не позволяет использовать обычный `FOREIGN KEY`, потому что `owner_id` может ссылаться на разные таблицы.
-
-Проверку существования владельца пришлось бы переносить в application layer или триггеры.
+Такой подход не позволяет использовать обычный `FOREIGN KEY`, потому что `owner_id` может ссылаться на разные таблицы. Проверку существования владельца пришлось бы переносить в application layer или триггеры.
 
 ### Почему не общий supertype
 
-Вариант с общей сущностью вроде `ContentEntity` был отклонен, потому что:
-
-- добавляет дополнительный технический уровень модели;
-- усложняет связи и запросы;
-- не решает полностью проблему допустимых типов владельцев.
-
-Например, если `Characteristic` может принадлежать только `Project` или `Service`, обычный `FOREIGN KEY` на `ContentEntity` все равно не запретит связать ее с `Person`.
+Вариант с общей сущностью вроде `ContentEntity` отклонён: добавляет дополнительный технический уровень модели, усложняет связи и запросы, не решает полностью проблему допустимых типов владельцев. Например, если `Characteristic` может принадлежать только `Project` или `Service`, обычный FK на `ContentEntity` не запретит связать её с `Person`.
 
 ### Компромисс
 
-При добавлении нового типа владельца потребуется миграция:
-
-- добавить новый nullable foreign key;
-- обновить `CHECK`.
-
-Это принято как допустимый компромисс ради явной структуры и строгой ссылочной целостности.
+При добавлении нового типа владельца потребуется миграция: добавить nullable FK и обновить CHECK. Это допустимый компромисс ради явной структуры и строгой ссылочной целостности.
 
 ## 3. Image strategy
 
-Все изображения хранятся как отдельные записи в таблице `image`.
+Все изображения хранятся как отдельные записи в таблице `image`. Image представляет физический медиа-объект и не привязан напрямую к конкретному типу сущности. Метаданные: `id`, `storage_key`, `mime_type`, `width`, `height`, `size`, `created_at`.
 
-`image` представляет физический медиа-объект и не привязан напрямую к конкретному типу сущности.
-
-Пример:
-
-```text
-image
-- id
-- storage_key
-- mime_type
-- width
-- height
-- size
-```
-
-Другие таблицы ссылаются на `image` через foreign keys.
-
-Пример для `project`:
-
-```text
-image_id
-poster_id
-preview_id
-icon_id
-```
-
-Каждое поле имеет собственный смысл и ссылается на `image.id`.
+Другие таблицы ссылаются на image через foreign keys. Например, `project.image_id`, `poster_id`, `preview_id`, `icon_id` имеют собственный смысл и ссылаются на `image.id`.
 
 ### Галерея
 
-`Photo` рассматривается не как физическое изображение, а как использование изображения в галерее.
-
-Пример:
-
-```text
-photos
-- id
-- image_id
-- ...
-```
-
-`photos.image_id` ссылается на `image.id`.
-
-В дальнейшем `Photo` может содержать дополнительные атрибуты:
-
-- `sort_order`
-- `alt`
-- `caption`
+`Photo` — использование изображения в галерее, а не физическое изображение. Таблица `photo` имеет `image_id` и nullable `sort_order`. `alt` и `caption` пока не реализованы.
 
 ### Почему отдельная таблица `image`
 
@@ -130,143 +75,87 @@ photos
 
 ### Почему `storage_key`, а не полный URL
 
-В БД хранится ключ объекта в S3-compatible storage, например:
-
-```text
-project/esenin/poster-abc123.webp
-```
-
-Публичный URL формируется приложением или CDN.
-
-Это позволяет менять домен, bucket или CDN без обновления записей в БД.
+В БД хранится ключ объекта в S3-compatible storage, например `images/<uuid>.webp`. Публичный URL формируется приложением или CDN. Это позволяет менять домен, bucket или CDN без обновления записей в БД.
 
 ### Компромисс
 
-Добавляется отдельная таблица и дополнительные foreign keys, но это принято ради централизованного управления медиа и независимости от конкретного storage URL.
+Добавляется отдельная таблица и дополнительные foreign keys ради централизованного управления медиа и независимости от storage URL. Используется Yandex Object Storage, один публичный бакет для MVP. API обрабатывает изображения через Sharp, сохраняет WebP в S3, затем метаданные в PostgreSQL. При ошибке записи метаданных выполняется компенсационное удаление из S3. При физическом удалении Image сначала удаляется запись БД, затем файл. Атомарности между системами нет; риск объектов-сирот зафиксирован в техническом долге.
 
 ## 4. Publication strategy
 
-Для сущностей, публикуемых на публичном сайте, состояние публикации хранится отдельно от признака бизнес-активности.
-
-Поддерживаются два состояния:
+Состояние публикации хранится отдельно от признака бизнес-активности:
 
 - `draft` — черновик, может содержать неполные данные;
 - `published` — опубликованная сущность, доступная публичному сайту.
 
-Физически состояние публикации хранится в поле:
-
-```text
-publication_status
-```
-
-Для поля используется тип `publication_status`:
-
-Значение по умолчанию:
-
-```sql
-DEFAULT 'draft'
-```
+Поле `publication_status` имеет PostgreSQL enum `publication_status` и `DEFAULT 'draft'`.
 
 ### `is_active` в проекте
 
-`publication_status` отвечает за факт публикации проекта.
-
-`is_active` отвечает за отображение проекта как действующий/завершенный.
-
-Например:
-
-```text
-publication_status = published
-is_active = false
-```
-
-означает, что проект опубликован, но помечен как неактивный.
+`publication_status` отвечает за публикацию проекта. `is_active` — за отображение как действующий/завершённый. `publication_status = published` и `is_active = false` означает опубликованный завершённый проект. У Event отдельного `is_active` больше нет.
 
 ### Проверка при публикации
 
-Черновик может содержать неполные данные.
-
-Обязательные для публикации поля проверяются на уровне application layer при переходе из `draft` в `published`.
-
-Ограничения `NOT NULL` используются только для данных, без которых сама запись не имеет смысла независимо от состояния публикации.
+Черновик может содержать неполные данные. Обязательные для публикации поля проверяются на уровне application layer при переходе из `draft` в `published`. NOT NULL используется для структурно обязательных данных. Статус меняется отдельной операцией, не CRUD. Валидатор, операции публикации и запрет удаления published ещё не реализованы.
 
 ### Применение
 
-`publication_status` добавляется в таблицы:
-
-- `project`
-- `service`
-- `person`
-- `product`
-
-Пример поля:
-
-```text
-publication_status | publication_status | NOT NULL | DEFAULT 'draft' | Состояние публикации |
-```
+Поле применяется к `project`, `service`, `person`, `product`.
 
 ## 5. Delete policy
 
-Политика удаления определяется семантикой связи.
+- `CASCADE` — для зависимых сущностей, не имеющих смысла без владельца;
+- `RESTRICT` — если удаление родителя недопустимо при существующих зависимостях;
+- `SET NULL` — возможная стратегия для других типов связей, но не для ссылок на Image.
 
-Используются следующие стратегии:
+С миграции `20261107205650_restrict_image_deletion` все FK на `image` используют RESTRICT, включая nullable-ссылки. Отвязка изображения допускается независимо от запрета его физического удаления.
 
-- `CASCADE` — для зависимых сущностей, которые не имеют смысла без владельца;
-- `RESTRICT` — если удаление родительской записи недопустимо, пока существуют зависимости;
-- `SET NULL` — если зависимая сущность может продолжать существовать без ссылки.
-
-Правило выбирается отдельно для каждого foreign key.
-
-| Связь | `ON DELETE` | Почему |
+| Связь | ON DELETE | Почему |
 |---|---|---|
-| `project/service/person/product.image_id → image.id` | `RESTRICT` | Используемое карточочное изображение нельзя удалить, пока на него ссылается основная сущность |
-| `project/service/person/product.(poster_id, preview_id, icon_id) → image.id` | `SET NULL` | Основная сущность может существовать без изображения |
-| `category.icon_id → image.id` | `SET NULL` | Категория может существовать без иконки |
-| `photo.image_id → image.id` | `RESTRICT` | `Photo` без физического изображения не имеет смысла |
-| `photo.*_owner_id → root.id` | `CASCADE` | Фото является частью конкретного владельца |
-| `action.icon_id → image.id` | `SET NULL` | Действие может существовать без иконки |
-| `action.*_owner_id (project, service, product) → root.id` | `CASCADE` | Action принадлежит владельцу |
-| `social_media.icon_id → image.id` | `SET NULL` | Ссылка на соцсеть может существовать без иконки |
-| `social_media.person_id → person.id` | `CASCADE` | SocialMedia не существует независимо от Person |
-| `characteristic.icon_id → image.id` | `SET NULL` | Характеристика может существовать без иконки |
-| `characteristic.*_owner_id → root.id` | `CASCADE` | Характеристика принадлежит одному владельцу |
-| `media_mention.image_id → image.id` | `RESTRICT` | Упоминание не может существовать без изображения |
-| `cta.icon_id → image.id` | `SET NULL` | CTA может существовать без иконки |
-| `cta.service_id → service.id` | `CASCADE` | CTA является частью владельца |
-| `event.project_id → project.id` | `CASCADE` | Event не существует без Project |
-| `product_characteristic_list.product_id → product.id` | `CASCADE` | Список характеристик является частью Product |
-| `product_characteristic.characteristic_list_id → product_characteristic_list.id` | `CASCADE` | Элемент не существует без списка |
-| все FK в `*_category` | `CASCADE` | Join-row не имеет смысла без любого участника |
-| все FK в `*_media_mention` | `CASCADE` | Join-row не имеет самостоятельного смысла |
-| `project_person.project_id → project.id` | `CASCADE` | Связь не существует без Project |
-| `project_person.person_id → person.id` | `CASCADE` | Связь не существует без Person |
-| `service_person.service_id → service.id` | `CASCADE` | Связь не существует без Service |
-| `service_person.person_id → person.id` | `CASCADE` | Связь не существует без Person |
-| `service.category_icon_id → image.id` | `RESTRICT` | Иконка категории обязательна для отображения опубликованной Service в слайдере, поэтому используемое изображение нельзя удалить, пока на него ссылается Service. |
+| `project/service/person/product.image_id → image.id` | RESTRICT | Используемое карточочное изображение нельзя удалить |
+| `project/service/person/product.(poster_id, preview_id, icon_id) → image.id` | RESTRICT | Сначала необходимо удалить ссылку |
+| `service.category_icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `category.icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `photo.image_id → image.id` | RESTRICT | Photo требует Image |
+| `action.icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `social_media.icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `characteristic.icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `media_mention.image_id → image.id` | RESTRICT | MediaMention требует Image |
+| `cta.icon_id → image.id` | RESTRICT | Используемая иконка защищена |
+| `photo.(project_id, service_id, person_id, product_id) → root.id` | CASCADE | Фото принадлежит владельцу |
+| `action.(project_id, service_id, product_id) → root.id` | CASCADE | Action принадлежит владельцу |
+| `characteristic.(project_id, service_id) → root.id` | CASCADE | Характеристика принадлежит владельцу |
+| `social_media.person_id → person.id` | CASCADE | SocialMedia зависит от Person |
+| `cta.service_id → service.id` | CASCADE | CTA зависит от Service |
+| `event.project_id → project.id` | CASCADE | Event зависит от Project |
+| `product_characteristic_list.product_id → product.id` | CASCADE | Список зависит от Product |
+| `product_characteristic.characteristic_list_id → product_characteristic_list.id` | CASCADE | Элемент зависит от списка |
+| все FK в `*_category` | CASCADE | Join-row зависит от обоих участников |
+| все FK в `*_media_mention` | CASCADE | Join-row зависит от обоих участников |
+| `project_person.project_id → project.id` | CASCADE | Участие зависит от проекта |
+| `project_person.person_id → person.id` | CASCADE | Участие зависит от персоны |
+| `service_person.service_id → service.id` | CASCADE | Участие зависит от услуги |
+| `service_person.person_id → person.id` | CASCADE | Участие зависит от персоны |
 
 ## 6. Index strategy
 
 Индексы создаются исходя из реальных сценариев чтения, соединения и удаления данных.
 
-Основные правила:
-
 - `PRIMARY KEY` и `UNIQUE` автоматически создают индексы;
-- дополнительные индексы для таких колонок не создаются;
+- дополнительные индексы для таких колонок не создаются без отдельного основания;
 - PostgreSQL не создаёт индекс автоматически для `FOREIGN KEY`;
-- наличие `FOREIGN KEY` само по себе не является достаточной причиной для создания индекса;
+- наличие FK само по себе не является достаточной причиной для создания индекса;
 - FK индексируется исходя из сценариев чтения, JOIN, удаления и ожидаемого объёма данных;
 - для polymorphic owner columns допускаются partial indexes с условием `IS NOT NULL`;
 - для составных PK учитывается порядок колонок;
 - индексы по boolean-полям не создаются без подтверждённого сценария;
 - сложные и partial indexes добавляются под конкретные запросы и проверяются через `EXPLAIN ANALYZE`.
 
+Существующие отдельные индексы владельцев Photo/SocialMedia сохранены в миграциях наряду с составными UNIQUE; необходимость их оптимизации оценивается по запросам, не предполагается автоматически.
+
 ## 7. UUID generation strategy
 
-Идентификаторы сущностей имеют тип `UUID`.
-
-UUID генерируется на стороне PostgreSQL с использованием `gen_random_uuid()`.
-
-Пример:
+UUID генерируется PostgreSQL с использованием `gen_random_uuid()`.
 
 ```sql
 id UUID PRIMARY KEY DEFAULT gen_random_uuid()
@@ -274,12 +163,8 @@ id UUID PRIMARY KEY DEFAULT gen_random_uuid()
 
 ## 8. Timestamp strategy
 
-Для сущностей с полями `created_at` и `updated_at`:
-
 - `created_at` устанавливается при создании записи;
-- `updated_at` устанавливается при создании записи и обновляется application layer при каждом изменении сущности.
-
-На уровне PostgreSQL оба поля имеют начальное значение:
+- `updated_at` устанавливается при создании записи и обновляется application layer (Prisma `@updatedAt`) при каждом изменении сущности.
 
 ```sql
 created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -288,30 +173,13 @@ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 
 ## 9. Integrity strategy
 
-Правила целостности разделяются между PostgreSQL и application layer.
-
 ### PostgreSQL
 
-На уровне БД гарантируются правила, нарушение которых создаёт некорректное состояние данных:
-
-- primary и foreign keys;
-- уникальность business identifiers;
-- допустимые значения ограниченных полей;
-- ровно один владелец polymorphic owned entities;
-- отсутствие дублирующих строк в association tables;
-- корректное поведение при удалении связанных данных.
+На уровне БД гарантируются первичные/внешние ключи, уникальность бизнес-идентификаторов, допустимые значения ограниченных полей, ровно один владелец polymorphic owned entities, отсутствие дублирующих join-строк, корректное каскадное удаление и запрет удаления используемых Image. Сортируемые позиции — NULL либо целое число >= 1. Уникальность позиций действует в областях, перечисленных в разделе 12.
 
 ### Application layer
 
-На уровне application layer проверяются правила, зависящие от состояния и бизнес-контекста:
-
-- полнота данных при переходе `draft → published`;
-- наличие обязательных для публикации изображений;
-- наличие минимум одной категории у `Project`, `Person` и `Product`;
-- наличие `category_icon_id` у `Service`;
-- другие требования к публикации, которые не должны ограничивать неполные draft-записи.
-
-Такие проверки выполняются до изменения состояния сущности на `published`.
+Проверяются полнота данных при переходе `draft → published`, наличие обязательных изображений, минимум одной категории у Project/Person/Product, наличие category_icon_id у Service и остальные требования матрицы публикации. Непрерывность порядка и атомарность операций сортировки обеспечиваются OrderingService, а не CHECK или UNIQUE. Бизнес-правила публикации пока не реализованы.
 
 ## 10. Статусы
 
@@ -339,19 +207,19 @@ CREATE TYPE action_type AS ENUM ('primary', 'secondary');
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор проекта |
-| slug | TEXT | Нет | UNIQUE | Уникальный slug проекта |
+| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
+| slug | TEXT | Нет | UNIQUE | Уникальный slug |
 | title | TEXT | Нет |  | Заголовок |
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
-| sort_order | INTEGER | Да |  | Порядок |
-| image_id | UUID | Да | UNIQUE, FK → image.id | Картинка для карточки |
+| sort_order | INTEGER | Да | UNIQUE, CHECK >= 1 | Порядок |
+| image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
 | icon_id | UUID | Да | UNIQUE, FK → image.id | Иконка |
-| is_main | BOOLEAN | Нет | DEFAULT false | Отображать проект в секции «Проекты» на главной странице |
+| is_main | BOOLEAN | Нет | DEFAULT false | Отображение в секции проектов главной страницы |
 | is_active | BOOLEAN | Нет | DEFAULT true | true — действующий, false — завершён |
-| category_is_attention | BOOLEAN | Нет | DEFAULT false | Признак специального отображения блока категорий |
+| category_is_attention | BOOLEAN | Нет | DEFAULT false | Специальное отображение блока категорий |
 | created_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата создания |
 | updated_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата изменения |
 | publication_status | publication_status | Нет | DEFAULT 'draft' | Состояние публикации |
@@ -359,31 +227,32 @@ CREATE TYPE action_type AS ENUM ('primary', 'secondary');
 #### Связи
 
 ```text
-project.image   0..1 ↔ 0..1 image
-project.poster  0..1 ↔ 0..1 image
+project.image 0..1 ↔ 0..1 image
+project.poster 0..1 ↔ 0..1 image
 project.preview 0..1 ↔ 0..1 image
-project.icon    0..1 ↔ 0..1 image
+project.icon 0..1 ↔ 0..1 image
 ```
 
 #### Ограничения
 
-- `slug` должен быть уникальным.
-- `image_id` должен быть уникальным.
-- `poster_id` должен быть уникальным.
-- `preview_id` должен быть уникальным.
-- `icon_id` должен быть уникальным.
-- `is_main` по умолчанию равен `false`.
-- `is_active` по умолчанию равен `true`.
-- `category_is_attention` по умолчанию равен `false`.
-- `publication_status` может принимать только значения `draft` или `published`.
+- `slug` уникален.
+- `image_id` уникален в пределах этой таблицы и роли.
+- `poster_id` уникален в пределах этой таблицы и роли.
+- `preview_id` уникален в пределах этой таблицы и роли.
+- `icon_id` уникален в пределах этой таблицы и роли.
+- `CHECK (sort_order >= 1)`; NULL допускается.
+- `publication_status` принимает только `draft` или `published`.
+- `sort_order` уникален в пределах таблицы.
+- `is_main` и `category_is_attention` по умолчанию false, `is_active` — true.
 
 #### Индексы
 
 - уникальный индекс по `slug`;
+- уникальный индекс по `sort_order`;
 - уникальный индекс по `image_id`;
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
-- уникальный индекс по `icon_id`.
+- уникальный индекс по `icon_id`;
 
 ---
 
@@ -397,12 +266,12 @@ project.icon    0..1 ↔ 0..1 image
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор услуги |
-| slug | TEXT | Нет | UNIQUE | Уникальный slug услуги |
+| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
+| slug | TEXT | Нет | UNIQUE | Уникальный slug |
 | title | TEXT | Нет |  | Заголовок |
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
-| sort_order | INTEGER | Да |  | Порядок |
+| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
 | image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
@@ -412,23 +281,27 @@ project.icon    0..1 ↔ 0..1 image
 | updated_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата изменения |
 | publication_status | publication_status | Нет | DEFAULT 'draft' | Состояние публикации |
 
+#### Связи
+
 ```text
-service.image   0..1 ↔ 0..1 image
-service.poster  0..1 ↔ 0..1 image
+service.image 0..1 ↔ 0..1 image
+service.poster 0..1 ↔ 0..1 image
 service.preview 0..1 ↔ 0..1 image
-service.icon    0..1 ↔ 0..1 image
+service.icon 0..1 ↔ 0..1 image
 service.category_icon 0..1 ↔ 0..1 image
 ```
 
 #### Ограничения
 
-- `slug` должен быть уникальным.
-- `image_id` должен быть уникальным.
-- `poster_id` должен быть уникальным.
-- `preview_id` должен быть уникальным.
-- `icon_id` должен быть уникальным.
-- `category_icon_id` должен быть уникальным.
-- `publication_status` может принимать только значения `draft` или `published`.
+- `slug` уникален.
+- `image_id` уникален в пределах этой таблицы и роли.
+- `poster_id` уникален в пределах этой таблицы и роли.
+- `preview_id` уникален в пределах этой таблицы и роли.
+- `icon_id` уникален в пределах этой таблицы и роли.
+- `category_icon_id` уникален в пределах этой таблицы и роли.
+- `CHECK (sort_order >= 1)`; NULL допускается.
+- `publication_status` принимает только `draft` или `published`.
+- UNIQUE для sort_order пока не добавлен; предстоит миграция при реализации модуля.
 
 #### Индексы
 
@@ -437,7 +310,7 @@ service.category_icon 0..1 ↔ 0..1 image
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
 - уникальный индекс по `icon_id`;
-- уникальный индекс по `category_icon_id`.
+- уникальный индекс по `category_icon_id`;
 
 ---
 
@@ -451,12 +324,12 @@ service.category_icon 0..1 ↔ 0..1 image
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор персоны |
-| slug | TEXT | Нет | UNIQUE | Уникальный slug персоны |
+| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
+| slug | TEXT | Нет | UNIQUE | Уникальный slug |
 | title | TEXT | Нет |  | Заголовок |
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
-| sort_order | INTEGER | Да |  | Порядок |
+| sort_order | INTEGER | Да | UNIQUE, CHECK >= 1 | Порядок |
 | image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
@@ -465,29 +338,34 @@ service.category_icon 0..1 ↔ 0..1 image
 | updated_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата изменения |
 | publication_status | publication_status | Нет | DEFAULT 'draft' | Состояние публикации |
 
+#### Связи
+
 ```text
-person.image   0..1 ↔ 0..1 image
-person.poster  0..1 ↔ 0..1 image
+person.image 0..1 ↔ 0..1 image
+person.poster 0..1 ↔ 0..1 image
 person.preview 0..1 ↔ 0..1 image
-person.icon    0..1 ↔ 0..1 image
+person.icon 0..1 ↔ 0..1 image
 ```
 
 #### Ограничения
 
-- `slug` должен быть уникальным.
-- `image_id` должен быть уникальным.
-- `poster_id` должен быть уникальным.
-- `preview_id` должен быть уникальным.
-- `icon_id` должен быть уникальным.
-- `publication_status` может принимать только значения `draft` или `published`.
+- `slug` уникален.
+- `image_id` уникален в пределах этой таблицы и роли.
+- `poster_id` уникален в пределах этой таблицы и роли.
+- `preview_id` уникален в пределах этой таблицы и роли.
+- `icon_id` уникален в пределах этой таблицы и роли.
+- `CHECK (sort_order >= 1)`; NULL допускается.
+- `publication_status` принимает только `draft` или `published`.
+- `sort_order` уникален в пределах таблицы.
 
 #### Индексы
 
 - уникальный индекс по `slug`;
+- уникальный индекс по `sort_order`;
 - уникальный индекс по `image_id`;
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
-- уникальный индекс по `icon_id`,
+- уникальный индекс по `icon_id`;
 
 ---
 
@@ -501,40 +379,44 @@ person.icon    0..1 ↔ 0..1 image
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор товара |
-| slug | TEXT | Нет | UNIQUE | Уникальный slug товара |
+| id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
+| slug | TEXT | Нет | UNIQUE | Уникальный slug |
 | title | TEXT | Нет |  | Заголовок |
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
-| price | NUMERIC(10,2) | Да |  | Цена |
-| sort_order | INTEGER | Да |  | Порядок |
+| price | NUMERIC(10,2) | Да | CHECK >= 0 | Цена |
+| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
 | image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
 | icon_id | UUID | Да | UNIQUE, FK → image.id | Иконка |
-| requires_characteristics | BOOLEAN | Нет | DEFAULT false | Признак, что продукт требует хотя бы 1 списка характеристик |
-| is_available | BOOLEAN | Нет | DEFAULT true | true — товар можно купить, false — купить нельзя |
+| requires_characteristics | BOOLEAN | Нет | DEFAULT false | Требуется непустой список характеристик |
+| is_available | BOOLEAN | Нет | DEFAULT true | Доступность для покупки |
 | created_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата создания |
 | updated_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата изменения |
 | publication_status | publication_status | Нет | DEFAULT 'draft' | Состояние публикации |
 
+#### Связи
+
 ```text
-product.image   0..1 ↔ 0..1 image
-product.poster  0..1 ↔ 0..1 image
+product.image 0..1 ↔ 0..1 image
+product.poster 0..1 ↔ 0..1 image
 product.preview 0..1 ↔ 0..1 image
-product.icon    0..1 ↔ 0..1 image
+product.icon 0..1 ↔ 0..1 image
 ```
 
 #### Ограничения
 
-- `slug` должен быть уникальным.
-- `image_id` должен быть уникальным.
-- `poster_id` должен быть уникальным.
-- `preview_id` должен быть уникальным.
-- `icon_id` должен быть уникальным.
-- `publication_status` может принимать только значения `draft` или `published`.
-- `is_available` по умолчанию равен `true`.
-- CHECK (price >= 0).
+- `slug` уникален.
+- `image_id` уникален в пределах этой таблицы и роли.
+- `poster_id` уникален в пределах этой таблицы и роли.
+- `preview_id` уникален в пределах этой таблицы и роли.
+- `icon_id` уникален в пределах этой таблицы и роли.
+- `CHECK (sort_order >= 1)`; NULL допускается.
+- `publication_status` принимает только `draft` или `published`.
+- UNIQUE для sort_order пока не добавлен; предстоит миграция при реализации модуля.
+- `CHECK (price >= 0)`; NULL допускается для черновика.
+- `is_available` по умолчанию true, `requires_characteristics` — false.
 
 #### Индексы
 
@@ -542,7 +424,7 @@ product.icon    0..1 ↔ 0..1 image
 - уникальный индекс по `image_id`;
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
-- уникальный индекс по `icon_id`.
+- уникальный индекс по `icon_id`;
 
 ---
 
@@ -560,17 +442,19 @@ product.icon    0..1 ↔ 0..1 image
 | icon_id | UUID | Да | FK → image.id | Иконка |
 | text | TEXT | Нет |  | Заголовок |
 
+#### Связи
+
 ```text
 category.icon 0..1 → 1 image
 ```
 
 #### Ограничения
 
-Нет
+Нет дополнительных ограничений.
 
 #### Индексы
 
-Нет
+Нет дополнительных индексов (кроме автоматически создаваемых PK/UNIQUE).
 
 ---
 
@@ -578,14 +462,16 @@ category.icon 0..1 → 1 image
 
 #### Назначение
 
-Хранит информацию по связи проектов с категориями.
+Хранит информацию о связи project с категориями.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| project_id | UUID | Нет | FK → project.id | Ссылка на проект |
-| category_id | UUID | Нет | FK → category.id | Ссылка на категорию |
+| project_id | UUID | Нет | FK → project.id | Ссылка на project |
+| category_id | UUID | Нет | FK → category.id | Ссылка на category |
+
+#### Связи
 
 ```text
 project_category 1 ─── 1 project
@@ -594,11 +480,11 @@ project_category 1 ─── 1 category
 
 #### Ограничения
 
-`PRIMARY KEY (project_id, category_id)`
+- `PRIMARY KEY (project_id, category_id)`
 
 #### Индексы
 
-`CREATE INDEX idx_project_category_category_id ON project_category (category_id);`
+- `CREATE INDEX idx_project_category_category_id ON project_category (category_id);`
 
 ---
 
@@ -606,14 +492,16 @@ project_category 1 ─── 1 category
 
 #### Назначение
 
-Хранит информацию по связи персон с категориями.
+Хранит информацию о связи person с категориями.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| person_id | UUID | Нет | FK → person.id | Ссылка на персону |
-| category_id | UUID | Нет | FK → category.id | Ссылка на категорию |
+| person_id | UUID | Нет | FK → person.id | Ссылка на person |
+| category_id | UUID | Нет | FK → category.id | Ссылка на category |
+
+#### Связи
 
 ```text
 person_category 1 ─── 1 person
@@ -622,11 +510,11 @@ person_category 1 ─── 1 category
 
 #### Ограничения
 
-PRIMARY KEY (person_id, category_id)
+- `PRIMARY KEY (person_id, category_id)`
 
 #### Индексы
 
-`CREATE INDEX idx_person_category_category_id ON person_category (category_id);`
+- `CREATE INDEX idx_person_category_category_id ON person_category (category_id);`
 
 ---
 
@@ -634,14 +522,16 @@ PRIMARY KEY (person_id, category_id)
 
 #### Назначение
 
-Хранит информацию по связи товаров с категориями.
+Хранит информацию о связи product с категориями.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| product_id | UUID | Нет | FK → product.id | Ссылка на товар |
-| category_id | UUID | Нет | FK → category.id | Ссылка на категорию |
+| product_id | UUID | Нет | FK → product.id | Ссылка на product |
+| category_id | UUID | Нет | FK → category.id | Ссылка на category |
+
+#### Связи
 
 ```text
 product_category 1 ─── 1 product
@@ -650,11 +540,11 @@ product_category 1 ─── 1 category
 
 #### Ограничения
 
-PRIMARY KEY (product_id, category_id)
+- `PRIMARY KEY (product_id, category_id)`
 
 #### Индексы
 
-`CREATE INDEX idx_product_category_category_id ON product_category (category_id);`
+- `CREATE INDEX idx_product_category_category_id ON product_category (category_id);`
 
 ---
 
@@ -669,34 +559,31 @@ PRIMARY KEY (product_id, category_id)
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| project_id | UUID | Да | FK → project.id | Ссылка на проект |
-| service_id | UUID | Да | FK → service.id | Ссылка на услугу |
-| person_id | UUID | Да | FK → person.id | Ссылка на персону |
-| product_id | UUID | Да | FK → product.id | Ссылка на товар |
+| project_id | UUID | Да | FK → project.id | Ссылка на project |
+| service_id | UUID | Да | FK → service.id | Ссылка на service |
+| person_id | UUID | Да | FK → person.id | Ссылка на person |
+| product_id | UUID | Да | FK → product.id | Ссылка на product |
 | image_id | UUID | Нет | FK → image.id | Ссылка на изображение |
+| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
+
+#### Связи
 
 ```text
-photo.project_id  0..1 → 1 project
-photo.service_id  0..1 → 1 service
-photo.person_id   0..1 → 1 person
-photo.product_id  0..1 → 1 product
+photo.project_id 0..1 → 1 project
+photo.service_id 0..1 → 1 service
+photo.person_id 0..1 → 1 person
+photo.product_id 0..1 → 1 product
 photo.image 1 → 1 image
 ```
 
 #### Ограничения
 
-На уровне PostgreSQL используется `CHECK`, гарантирующий, что заполнен ровно один внешний ключ владельца.
-
-```sql
-CHECK (
-  num_nonnulls(
-    project_id,
-    service_id,
-    person_id,
-    product_id
-  ) = 1
-)
-```
+- `CHECK (num_nonnulls(project_id, service_id, person_id, product_id) = 1)` — ровно один владелец.
+- `CHECK (sort_order >= 1)`; NULL допускается.
+- `UNIQUE (project_id, sort_order)` (`photo_project_sort_order_key`)
+- `UNIQUE (service_id, sort_order)` (`photo_service_sort_order_key`)
+- `UNIQUE (person_id, sort_order)` (`photo_person_sort_order_key`)
+- `UNIQUE (product_id, sort_order)` (`photo_product_sort_order_key`)
 
 #### Индексы
 
@@ -705,6 +592,10 @@ CHECK (
 - `CREATE INDEX idx_photo_person_id ON photo (person_id) WHERE person_id IS NOT NULL;`
 - `CREATE INDEX idx_photo_product_id ON photo (product_id) WHERE product_id IS NOT NULL;`
 - `CREATE INDEX idx_photo_image_id ON photo (image_id);`
+- уникальный индекс `photo_project_sort_order_key`
+- уникальный индекс `photo_service_sort_order_key`
+- уникальный индекс `photo_person_sort_order_key`
+- уникальный индекс `photo_product_sort_order_key`
 
 ---
 
@@ -719,34 +610,26 @@ CHECK (
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| project_id | UUID | Да | FK → project.id | Ссылка на проект |
-| service_id | UUID | Да | FK → service.id | Ссылка на услугу |
-| product_id | UUID | Да | FK → product.id | Ссылка на товар |
-| icon_id | UUID | Да | FK → image.id | Ссылка на изображение |
-| url | TEXT | Нет | Нет | Ссылка |
-| text | TEXT | Нет | Нет | Лейбл |
-| type | action_type | Нет | Доступны только значения: `primary`, `secondary` | Тип действия |
+| project_id | UUID | Да | FK → project.id | Ссылка на project |
+| service_id | UUID | Да | FK → service.id | Ссылка на service |
+| product_id | UUID | Да | FK → product.id | Ссылка на product |
+| icon_id | UUID | Да | FK → image.id | Ссылка на image |
+| url | TEXT | Нет |  | Ссылка |
+| text | TEXT | Нет |  | Лейбл |
+| type | action_type | Нет | primary / secondary | Тип действия |
+
+#### Связи
 
 ```text
-action.project_id  0..1 → 1 project
-action.service_id  0..1 → 1 service
-action.product_id  0..1 → 1 product
+action.project_id 0..1 → 1 project
+action.service_id 0..1 → 1 service
+action.product_id 0..1 → 1 product
 action.icon 0..1 → 1 image
 ```
 
 #### Ограничения
 
-На уровне PostgreSQL используется `CHECK`, гарантирующий, что заполнен ровно один внешний ключ владельца.
-
-```sql
-CHECK (
-  num_nonnulls(
-    project_id,
-    service_id,
-    product_id
-  ) = 1
-)
-```
+- `CHECK (num_nonnulls(project_id, service_id, product_id) = 1)` — ровно один владелец.
 
 #### Индексы
 
@@ -767,10 +650,13 @@ CHECK (
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| person_id | UUID | Нет | FK → person.id | Ссылка на персону |
-| icon_id | UUID | Да | FK → image.id | Ссылка на изображение |
-| url | TEXT | Нет | Нет | Ссылка на ресурс |
-| text | TEXT | Нет | Нет | Текст |
+| person_id | UUID | Нет | FK → person.id | Ссылка на person |
+| icon_id | UUID | Да | FK → image.id | Ссылка на image |
+| url | TEXT | Нет |  | Ссылка на ресурс |
+| text | TEXT | Нет |  | Текст |
+| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
+
+#### Связи
 
 ```text
 social_media 1 ─── 1 person
@@ -779,11 +665,13 @@ social_media.icon 0..1 → 1 image
 
 #### Ограничения
 
-Нет
+- `UNIQUE (person_id, sort_order)` (`social_media_person_sort_order_key`)
+- `CHECK (sort_order >= 1)`; NULL допускается.
 
 #### Индексы
 
-`CREATE INDEX idx_social_media_person_id ON social_media (person_id);`
+- `CREATE INDEX idx_social_media_person_id ON social_media (person_id);`
+- уникальный индекс `social_media_person_sort_order_key`
 
 ---
 
@@ -798,30 +686,23 @@ social_media.icon 0..1 → 1 image
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| project_id | UUID | Да | FK → project.id | Ссылка на проект |
-| service_id | UUID | Да | FK → service.id | Ссылка на услугу |
-| icon_id | UUID | Да | FK → image.id | Ссылка на иконку |
-| title | TEXT | Нет | Нет | Заголовок |
-| value | TEXT[] | Нет | Нет | Значения |
+| project_id | UUID | Да | FK → project.id | Ссылка на project |
+| service_id | UUID | Да | FK → service.id | Ссылка на service |
+| icon_id | UUID | Да | FK → image.id | Ссылка на image |
+| title | TEXT | Нет |  | Заголовок |
+| value | TEXT[] | Нет |  | Значения |
+
+#### Связи
 
 ```text
-characteristic.project_id  0..1 → 1 project
-characteristic.service_id  0..1 → 1 service
+characteristic.project_id 0..1 → 1 project
+characteristic.service_id 0..1 → 1 service
 characteristic.icon 0..1 → 1 image
 ```
 
 #### Ограничения
 
-На уровне PostgreSQL используется `CHECK`, гарантирующий, что заполнен ровно один внешний ключ владельца.
-
-```sql
-CHECK (
-  num_nonnulls(
-    project_id,
-    service_id
-  ) = 1
-)
-```
+- `CHECK (num_nonnulls(project_id, service_id) = 1)` — ровно один владелец.
 
 #### Индексы
 
@@ -841,10 +722,12 @@ CHECK (
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| image_id | UUID | Нет | FK → image.id | Ссылка на изображение СМИ |
-| title | TEXT | Нет | Нет | Название СМИ |
-| text | TEXT | Нет | Нет | Заголовок статьи |
-| url | TEXT | Нет | Нет | Ссылка на исходный материал |
+| image_id | UUID | Нет | FK → image.id | Изображение СМИ |
+| title | TEXT | Нет |  | Название СМИ |
+| text | TEXT | Нет |  | Заголовок статьи |
+| url | TEXT | Нет |  | Ссылка на материал |
+
+#### Связи
 
 ```text
 media_mention.image 1 → 1 image
@@ -852,7 +735,7 @@ media_mention.image 1 → 1 image
 
 #### Ограничения
 
-Нет
+Нет дополнительных ограничений.
 
 #### Индексы
 
@@ -864,14 +747,16 @@ media_mention.image 1 → 1 image
 
 #### Назначение
 
-Хранит информацию по связям упоминаний в СМИ и проектов.
+Хранит связи упоминаний в СМИ и project.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| project_id | UUID | Нет | FK → project.id | Ссылка на проект |
-| media_mention_id | UUID | Нет | FK → media_mention.id | Ссылка на упоминание в СМИ |
+| project_id | UUID | Нет | FK → project.id | Ссылка на project |
+| media_mention_id | UUID | Нет | FK → media_mention.id | Ссылка на media_mention |
+
+#### Связи
 
 ```text
 project_media_mention 1 ─── 1 project
@@ -880,11 +765,11 @@ project_media_mention 1 ─── 1 media_mention
 
 #### Ограничения
 
-PRIMARY KEY (project_id, media_mention_id)
+- `PRIMARY KEY (project_id, media_mention_id)`
 
 #### Индексы
 
-`CREATE INDEX idx_project_media_mention_media_mention_id ON project_media_mention (media_mention_id);`
+- `CREATE INDEX idx_project_media_mention_media_mention_id ON project_media_mention (media_mention_id);`
 
 ---
 
@@ -892,14 +777,16 @@ PRIMARY KEY (project_id, media_mention_id)
 
 #### Назначение
 
-Хранит информацию по связям упоминаний в СМИ и персон.
+Хранит связи упоминаний в СМИ и person.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
-| person_id | UUID | Нет | FK → person.id | Ссылка на персону |
-| media_mention_id | UUID | Нет | FK → media_mention.id | Ссылка на упоминание в СМИ |
+| person_id | UUID | Нет | FK → person.id | Ссылка на person |
+| media_mention_id | UUID | Нет | FK → media_mention.id | Ссылка на media_mention |
+
+#### Связи
 
 ```text
 person_media_mention 1 ─── 1 person
@@ -908,11 +795,11 @@ person_media_mention 1 ─── 1 media_mention
 
 #### Ограничения
 
-PRIMARY KEY(person_id, media_mention_id)
+- `PRIMARY KEY (person_id, media_mention_id)`
 
 #### Индексы
 
-`CREATE INDEX idx_person_media_mention_media_mention_id ON person_media_mention (media_mention_id);`
+- `CREATE INDEX idx_person_media_mention_media_mention_id ON person_media_mention (media_mention_id);`
 
 ---
 
@@ -920,18 +807,19 @@ PRIMARY KEY(person_id, media_mention_id)
 
 #### Назначение
 
-Хранит информацию по событиям.
+Хранит информацию по однодневным событиям.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| project_id | UUID | Нет | FK → project.id | Ссылка на проект |
-| place | TEXT | Нет | Нет | Место проведения |
-| date_time | TIMESTAMPTZ | Нет | Нет | Дата и время |
-| label | TEXT | Да | Нет | Подпись |
-| is_active | BOOLEAN | Нет | DEFAULT true | Признак актуальности события, устанавливается администратором |
+| project_id | UUID | Нет | FK → project.id | Ссылка на project |
+| place | TEXT | Нет |  | Место проведения |
+| date_time | TIMESTAMPTZ | Нет |  | Дата и время |
+| label | TEXT | Да |  | Подпись |
+
+#### Связи
 
 ```text
 event 1 ─── 1 project
@@ -939,11 +827,11 @@ event 1 ─── 1 project
 
 #### Ограничения
 
-Нет
+- Колонка `is_active` удалена миграцией `20261119203515_remove_event_is_active`. Состояние вычисляется по календарной дате; часовой пояс предстоит уточнить.
 
 #### Индексы
 
-`CREATE INDEX idx_event_project_id ON event (project_id);`
+- `CREATE INDEX idx_event_project_id ON event (project_id);`
 
 ---
 
@@ -958,22 +846,24 @@ event 1 ─── 1 project
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| service_id | UUID | Нет | FK → service.id, UNIQUE | Ссылка на услугу |
-| icon_id | UUID | Да | FK → image.id | Ссылка на иконку |
-| text | TEXT | Да | Нет | Подпись |
+| service_id | UUID | Нет | UNIQUE, FK → service.id | Ссылка на service |
+| icon_id | UUID | Да | FK → image.id | Ссылка на image |
+| text | TEXT | Да |  | Подпись |
+
+#### Связи
 
 ```text
-cta.service_id  1 → 1 service
+cta.service_id 1 → 1 service
 cta.icon_id 0..1 → 1 image
 ```
 
 #### Ограничения
 
-`UNIQUE (service_id)`
+- `UNIQUE (service_id)`
 
 #### Индексы
 
-Нет
+Нет дополнительных индексов (кроме автоматически создаваемых PK/UNIQUE).
 
 ---
 
@@ -981,17 +871,19 @@ cta.icon_id 0..1 → 1 image
 
 #### Назначение
 
-Хранит информацию по связи проектов с персонами.
+Хранит информацию по связи project с персонами.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| project_id | UUID | Нет | FK → project.id | Ссылка на проект |
-| person_id | UUID | Нет | FK → person.id | Ссылка на персону |
-| role | TEXT | Да | Нет | Роль |
-| extra | TEXT | Да | Нет | Пояснение |
+| project_id | UUID | Нет | FK → project.id | Ссылка на project |
+| person_id | UUID | Нет | FK → person.id | Ссылка на person |
+| role | TEXT | Да |  | Роль |
+| extra | TEXT | Да |  | Пояснение |
+
+#### Связи
 
 ```text
 project_person 1 ─── 1 project
@@ -1000,7 +892,7 @@ project_person 1 ─── 1 person
 
 #### Ограничения
 
-Нет
+- Нет UNIQUE на паре владельца и персоны; каждая запись участия имеет собственный UUID.
 
 #### Индексы
 
@@ -1013,17 +905,19 @@ project_person 1 ─── 1 person
 
 #### Назначение
 
-Хранит информацию по связи услуг с персонами.
+Хранит информацию по связи service с персонами.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| service_id | UUID | Нет | FK → service.id | Ссылка на услугу |
-| person_id | UUID | Нет | FK → person.id | Ссылка на персону |
-| role | TEXT | Да | Нет | Роль |
-| extra | TEXT | Да | Нет | Пояснение |
+| service_id | UUID | Нет | FK → service.id | Ссылка на service |
+| person_id | UUID | Нет | FK → person.id | Ссылка на person |
+| role | TEXT | Да |  | Роль |
+| extra | TEXT | Да |  | Пояснение |
+
+#### Связи
 
 ```text
 service_person 1 ─── 1 service
@@ -1032,7 +926,7 @@ service_person 1 ─── 1 person
 
 #### Ограничения
 
-Нет
+- Нет UNIQUE на паре владельца и персоны; каждая запись участия имеет собственный UUID.
 
 #### Индексы
 
@@ -1045,15 +939,17 @@ service_person 1 ─── 1 person
 
 #### Назначение
 
-Хранит информацию по списку характеристик по товару.
+Хранит информацию по списку характеристик товара.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| product_id | UUID | Нет | FK → product.id | Ссылка на товар |
-| title | TEXT | Да | Нет | Заголовок |
+| product_id | UUID | Нет | FK → product.id | Ссылка на product |
+| title | TEXT | Да |  | Заголовок |
+
+#### Связи
 
 ```text
 product_characteristic_list 1 ─── 1 product
@@ -1061,11 +957,11 @@ product_characteristic_list 1 ─── 1 product
 
 #### Ограничения
 
-Нет
+Нет дополнительных ограничений.
 
 #### Индексы
 
-`CREATE INDEX idx_product_characteristic_list_product_id ON product_characteristic_list (product_id);`
+- `CREATE INDEX idx_product_characteristic_list_product_id ON product_characteristic_list (product_id);`
 
 ---
 
@@ -1073,16 +969,18 @@ product_characteristic_list 1 ─── 1 product
 
 #### Назначение
 
-Хранит информацию по характеристикам по товару.
+Хранит информацию по характеристикам товара.
 
 #### Поля
 
 | Поле | Тип | NULL | Ограничения | Описание |
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
-| characteristic_list_id | UUID | Нет | FK → product_characteristic_list.id | Ссылка на список характеристик |
-| color | TEXT | Да | Нет | Цвет |
-| text | TEXT | Да | Нет | Пояснение |
+| characteristic_list_id | UUID | Нет | FK → product_characteristic_list.id | Ссылка на product_characteristic_list |
+| color | TEXT | Да |  | Цвет |
+| text | TEXT | Да |  | Пояснение |
+
+#### Связи
 
 ```text
 product_characteristic 1 ─── 1 product_characteristic_list
@@ -1090,15 +988,11 @@ product_characteristic 1 ─── 1 product_characteristic_list
 
 #### Ограничения
 
-```sql
-CHECK (
-  num_nonnulls(color, text) >= 1
-)
-```
+- `CHECK (num_nonnulls(color, text) >= 1)`
 
 #### Индексы
 
-`CREATE INDEX idx_product_characteristic_characteristic_list_id ON product_characteristic (characteristic_list_id);`
+- `CREATE INDEX idx_product_characteristic_characteristic_list_id ON product_characteristic (characteristic_list_id);`
 
 ---
 
@@ -1114,16 +1008,41 @@ CHECK (
 |---|---|---:|---|---|
 | id | UUID | Нет | PK DEFAULT gen_random_uuid() | Идентификатор |
 | storage_key | TEXT | Нет | UNIQUE | Ключ хранилища |
-| mime_type | TEXT | Да | Нет | MIME-тип |
-| width | INTEGER | Да | Нет | Ширина |
-| height | INTEGER | Да | Нет | Высота |
-| size | BIGINT | Да | Нет | Размер |
-| created_at | TIMESTAMPTZ | Нет | `DEFAULT now()` | Дата создания |
+| mime_type | TEXT | Да |  | MIME-тип |
+| width | INTEGER | Да |  | Ширина |
+| height | INTEGER | Да |  | Высота |
+| size | BIGINT | Да |  | Размер в байтах |
+| created_at | TIMESTAMPTZ | Нет | DEFAULT now() | Дата создания |
+
+#### Связи
+
+```text
+Обратные связи со всеми использующими Image моделями; см. ER Model.
+```
 
 #### Ограничения
 
-Нет
+- `storage_key` уникален. Все входящие FK используют RESTRICT.
 
 #### Индексы
 
-Нет
+- уникальный индекс по `storage_key`;
+
+---
+
+## 12. Сортировка и границы ответственности
+
+| Модель | Область | CHECK >= 1 | UNIQUE позиции | OrderingService |
+|---|---|---|---|---|
+| Project | Все проекты | Есть | Глобальный | Реализован |
+| Person | Все персоны | Есть | Глобальный | Реализован |
+| Service | Все услуги | Есть | Пока нет | План |
+| Product | Все товары | Есть | Пока нет | План |
+| Photo | Один владелец | Есть | Четыре составных индекса | План |
+| SocialMedia | Одна персона | Есть | `(person_id, sort_order)` | План |
+
+Все шесть `sort_order` nullable. CHECK добавлен миграцией `20261125123742_add_photo_sort_order_and_constraints`. PostgreSQL допускает NULL в CHECK и несколько NULL в обычном UNIQUE; отдельный partial unique index не требуется ради одного только NULL. Уникальность Project и Person добавлена отдельными миграциями; SocialMedia — `20261124122754_add_social_media_sort_order`; Photo — `20261125123742_add_photo_sort_order_and_constraints`.
+
+Непрерывность 1..N обеспечивается application layer, не UNIQUE/CHECK. OrderingService использует транзакционный advisory lock по области, временный сброс позиций в NULL и последовательное назначение. Перестановка принимает точный набор упорядоченных UUID; включение и исключение — отдельные операции. Удаление упорядоченной сущности и пересчёт позиций выполняются в одной транзакции. Project/Person не принимают sortOrder в обычных входных DTO. В Photo/SocialMedia прямое назначение пока остаётся до локальной интеграции.
+
+Схема авторизации ещё не разработана; будущие модели пользователей и сессий не включены в физическую схему.
