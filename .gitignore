@@ -26,6 +26,9 @@ dist-ssr
 # Generated Prisma Client
 /apps/api/src/generated/prisma/
 
+# tsconfig.build.tsbuildinfo
+/apps/api/tsconfig.build.tsbuildinfo
+
 # Environment variables
 .env
 .env.*
