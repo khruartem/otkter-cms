@@ -14,6 +14,7 @@ import { PersonsModule } from './persons/persons.module.js';
 import { SocialMediasModule } from './social-medias/social-medias.module.js';
 import { PhotosModule } from './photos/photos.module.js';
 import { OrderingModule } from './ordering/ordering.module.js';
+import { ServicesModule } from './services/services.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { OrderingModule } from './ordering/ordering.module.js';
     SocialMediasModule,
     PhotosModule,
     OrderingModule,
+    ServicesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
