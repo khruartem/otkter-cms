@@ -14,25 +14,26 @@ CMS предназначена для управления проектами, �
 
 ## Текущий статус
 
-🚧 **Активная разработка backend. Следующий этап — ServicesModule.**
+🚧 **Активная разработка backend. ServicesModule завершён в согласованном объёме. Следующий этап — ProductModule.**
 
 | Область | Состояние |
 |---|---|
 | Доменная модель и БД | 22 модели Prisma, PostgreSQL, SQL-миграции и ограничения целостности |
 | Projects / Persons | CRUD, реализованные связи, глобальная сортировка |
+| Services | CRUD, глобальная сортировка, пять ролей изображений, участники и галерея |
 | Categories / Events | CRUD категорий, управление событиями проектов |
 | Storage / Images | S3, загрузка изображений, преобразование в WebP, метаданные, защищённое удаление |
-| Photos / SocialMedias | Операции для реализованных владельцев; локальная сортировка ещё предстоит |
-| Ordering | Переиспользуемый транзакционный сервис и адаптеры Project / Person |
-| Services / Products | Модели БД готовы; API предстоит реализовать |
+| Photos / SocialMedias | Операции для Project/Person/Service (Photo) и Person (SocialMedia); локальная сортировка ещё предстоит |
+| Ordering | Переиспользуемый транзакционный сервис и адаптеры Project / Person / Service |
+| Product | Модель БД готова; API и глобальный порядок предстоит реализовать |
 | Publication / Auth / Public API | Требования определены частично; реализация предстоит |
-| Admin frontend / CI/CD | Запланированы |
+| Backend QA / Admin frontend / CI/CD | Запланированы; стек admin согласован |
 
-Глобальная сортировка персон и запрет прямого изменения позиции через CRUD прошли 14 ручных сценариев проверки. Это не показатель автоматического тестового покрытия. Подробности и актуальный следующий шаг — в [статусе разработки](docs/context/DEVELOPMENT_STATUS.md).
+На 08.12.2026 пользователь подтвердил 108/108 ручных функциональных сценариев ServicesModule и 27/27 целевых регрессионных сценариев ProjectsModule после рефакторинга участников (135/135 всего), а также сборку и запуск. Ранее глобальная сортировка персон и запрет прямого изменения позиции прошли 14 ручных сценариев. Это не показатель автоматического тестового покрытия. Системное автоматизированное тестирование всех backend-модулей выделено в отдельный этап после backend и архитектурного аудита. Подробности — в [статусе разработки](docs/context/DEVELOPMENT_STATUS.md) и [реестре сценариев](docs/testing/services-manual.md).
 
 ## Архитектура
 
-Монорепозиторий на npm workspaces. Backend — модульный монолит на NestJS. Административный frontend будет добавлен после разработки backend и актуализации дизайн-макетов.
+Монорепозиторий на npm workspaces. Backend — модульный монолит на NestJS. Административный frontend на Next.js будет добавлен после функциональной разработки backend, архитектурного аудита, QA и актуализации дизайн-макетов. NestJS остаётся самостоятельным приложением и владельцем доменной логики, бизнес-валидации, авторизации, глобальной сессии, PostgreSQL и Prisma. Next.js обращается к нему через REST API, не дублирует бизнес-логику и не работает напрямую с доменными таблицами. Публичный сайт использует NestJS API независимо от административной панели. См. [ADR-19](docs/adr/README.md#adr-19-nextjs-для-административной-панели).
 
 ```text
 otkter-cms/
@@ -45,7 +46,9 @@ otkter-cms/
 │   ├── domain/
 │   ├── architecture/
 │   ├── adr/
-│   └── context/
+│   ├── context/
+│   ├── api/
+│   └── testing/
 ├── AGENTS.md
 ├── .env.example
 ├── compose.yml
@@ -56,13 +59,14 @@ otkter-cms/
 └── README.en.md
 ```
 
-Реализованные модули API: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, Ordering. Конфигурация централизована через NestJS ConfigModule.
+Реализованные модули API: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, Ordering, Services. Конфигурация централизована через NestJS ConfigModule. Приложение admin ещё не создано.
 
 ### Ключевые решения
 
 - **Реляционная целостность:** UUID, foreign keys, уникальные ограничения, CHECK и индексы; Prisma не заменяет знание SQL.
 - **Медиа:** отдельная модель Image, метаданные и ключ объекта в БД, физический файл в S3. Любая существующая ссылка запрещает удаление изображения (RESTRICT). Для MVP используется публичный бакет; доступность файлов черновиков по прямой ссылке принята как ограничение.
-- **Сортировка:** nullable `sortOrder`, позиции 1..N; общая логика, адаптеры доменных сущностей, транзакции и PostgreSQL advisory locks. Уникальность позиций обеспечивается БД там, где она уже добавлена миграциями. Локальные области сортировки предстоит интегрировать.
+- **Сортировка:** nullable `sortOrder`, позиции 1..N; общая логика, адаптеры доменных сущностей, транзакции и PostgreSQL advisory locks. Глобальный UNIQUE реализован для Project, Person, Service. Локальные области сортировки предстоит интегрировать.
+- **Контракты:** явные DTO, include-конфигурации и ResponseMapper; общий контракт и mapper участников Project/Service без объединения доменных операций.
 - **Публикация:** независимые состояния draft/published; целевая модель предусматривает отдельные операции смены статуса и бизнес-валидацию.
 - **Доступ:** целевое требование — разрешённые корпоративные аккаунты и одна активная сессия на всю CMS. Конкретный способ аутентификации ещё не утверждён.
 
@@ -75,8 +79,10 @@ otkter-cms/
 | Медиа | Yandex Object Storage (S3), AWS SDK, Sharp |
 | Тестирование и качество | Vitest, Supertest, Oxlint, Prettier; unit, integration, E2E |
 | Инфраструктура | npm workspaces, Docker Compose (PostgreSQL) |
-| Frontend (план) | React, TypeScript, Vite, React Router, TanStack Query, Axios, CSS Modules / SCSS |
+| Frontend (утверждённый план) | Next.js, React, TypeScript, App Router |
 | Далее (план) | OpenAPI / Swagger, Auth, GitHub Actions, CI/CD, развёртывание в Yandex Cloud |
+
+TanStack Query, Axios, React Hook Form, Zod, CSS Modules / SCSS, dnd-kit, Vitest для frontend и Playwright — кандидаты; BFF, Server Actions, Route Handlers и конкретные стратегии кеширования не согласованы. Выбор будет сделан на этапе проектирования frontend. Переход с Vite/React Router на Next.js принят ради освоения RSC/Client Components, рендеринга, кеширования, гидратации, серверного контекста и эксплуатации Next.js.
 
 ## Принципы разработки
 
@@ -98,6 +104,8 @@ otkter-cms/
 | [DEVELOPMENT_STATUS](docs/context/DEVELOPMENT_STATUS.md) | Текущее состояние и результаты проверок |
 | [ROADMAP](docs/context/ROADMAP.md) | План разработки |
 | [TECHNICAL_DEBT](docs/context/TECHNICAL_DEBT.md) | Технический долг, отложенные решения и открытые вопросы |
+| [Services API](docs/api/services.md) | Реализованные REST-контракты услуг, участников и фотографий |
+| [Services tests](docs/testing/services-manual.md) | Реестр ручных и регрессионных сценариев |
 | [AGENTS.md](AGENTS.md) | Правила работы AI-ассистентов |
 
 ## Roadmap
@@ -105,15 +113,16 @@ otkter-cms/
 - [x] Доменное моделирование, ER, PostgreSQL, начальные миграции
 - [x] Базовый API, конфигурация, хранение изображений, категории
 - [x] Projects и Persons: базовый CRUD и глобальная сортировка
-- [ ] ServicesModule
-- [ ] ProductsModule
+- [x] ServicesModule: CRUD, глобальный порядок, участники, галерея
+- [ ] ProductModule
 - [ ] Локальная сортировка Photo и SocialMedia
 - [ ] Оставшиеся связанные сущности, публикация, публичный API и авторизация
-- [ ] Архитектурный аудит и расширение тестового покрытия
-- [ ] Актуализация макетов и административный frontend
+- [ ] Архитектурный аудит backend
+- [ ] Backend Testing & Quality Assurance: unit, integration, E2E, security, concurrency, coverage, CI
+- [ ] Актуализация макетов и административный frontend на Next.js
 - [ ] CI/CD, развёртывание и интеграция публичного сайта
 
-Порядок последующих этапов уточняется в [ROADMAP.md](docs/context/ROADMAP.md).
+Порядок последующих этапов уточняется в [ROADMAP.md](docs/context/ROADMAP.md). До QA сохраняются ручное функциональное и целевое регрессионное тестирование каждого модуля; ранние критические проверки при необходимости согласуются отдельно.
 
 ## Локальный запуск
 

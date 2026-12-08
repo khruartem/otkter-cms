@@ -14,25 +14,26 @@ Alongside solving a real-world problem, the project is an in-depth exploration o
 
 ## Project Status
 
-🚧 **Active backend development. Next milestone: ServicesModule.**
+🚧 **Active backend development. ServicesModule is complete within its agreed scope. Next milestone: ProductModule.**
 
 | Area | Status |
 |---|---|
 | Domain and database | 22 Prisma models, PostgreSQL, SQL migrations, and integrity constraints |
 | Projects / Persons | CRUD, implemented relationships, global ordering |
+| Services | CRUD, global ordering, five image roles, participants, and gallery |
 | Categories / Events | Category CRUD and project event management |
 | Storage / Images | S3, image uploads, WebP conversion, metadata, and restricted deletion |
-| Photos / SocialMedias | Operations for implemented owners; local ordering is pending |
-| Ordering | Reusable transactional service with Project and Person adapters |
-| Services / Products | Database models exist; API implementation is pending |
+| Photos / SocialMedias | Operations for Project/Person/Service (Photo) and Person (SocialMedia); local ordering is pending |
+| Ordering | Reusable transactional service with Project, Person, and Service adapters |
+| Product | Database model exists; API and global ordering are pending |
 | Publication / Auth / Public API | Requirements partially defined; implementation pending |
-| Admin frontend / CI/CD | Planned |
+| Backend QA / Admin frontend / CI/CD | Planned; admin stack agreed |
 
-Global person ordering and rejection of direct position changes through CRUD passed 14 manual test scenarios. This is not an automated test coverage metric. See the [development status](docs/context/DEVELOPMENT_STATUS.md) for details and the current next step.
+As of December 8, 2026, the developer confirmed 108/108 manual functional scenarios for ServicesModule and 27/27 targeted regression scenarios for ProjectsModule after the participant refactoring (135/135 total), as well as a successful build and application startup. Earlier, global person ordering and rejection of direct position changes passed 14 manual scenarios. These are not automated test coverage metrics. Systematic automated testing across all backend modules is planned as a dedicated phase after backend implementation and architecture review. See the [development status](docs/context/DEVELOPMENT_STATUS.md) and [test scenario record](docs/testing/services-manual.md) for details.
 
 ## Architecture
 
-An npm workspaces monorepo with a NestJS modular monolith backend. The admin frontend will be added after backend development and a review of the design mockups.
+An npm workspaces monorepo with a NestJS modular monolith backend. The Next.js admin frontend will be added after functional backend development, architecture review, QA, and design mockup updates. NestJS remains an independent application responsible for domain logic, business validation, authentication and authorization, the global session, PostgreSQL, and Prisma. Next.js communicates with it through REST APIs, does not duplicate business logic, and does not directly access domain tables. The public website consumes the NestJS API independently of the admin application. See [ADR-19](docs/adr/README.md#adr-19-nextjs-для-административной-панели).
 
 ```text
 otkter-cms/
@@ -45,7 +46,9 @@ otkter-cms/
 │   ├── domain/
 │   ├── architecture/
 │   ├── adr/
-│   └── context/
+│   ├── context/
+│   ├── api/
+│   └── testing/
 ├── AGENTS.md
 ├── .env.example
 ├── compose.yml
@@ -56,13 +59,14 @@ otkter-cms/
 └── README.en.md
 ```
 
-Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, and Ordering. Configuration is centralized through NestJS ConfigModule.
+Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, Ordering, and Services. Configuration is centralized through NestJS ConfigModule. The admin application has not been created yet.
 
 ### Key design decisions
 
 - **Relational integrity:** UUIDs, foreign keys, unique constraints, CHECK constraints, and indexes. Prisma complements rather than replaces SQL knowledge.
 - **Media:** a separate Image model stores metadata and object keys; physical files reside in S3. Any existing reference prevents image deletion (RESTRICT). A public bucket is used for the MVP; direct URL access to draft images is an accepted limitation.
-- **Ordering:** nullable `sortOrder`, contiguous positions from 1 to N, shared logic, domain adapters, transactions, and PostgreSQL advisory locks. Position uniqueness is enforced by the database where the relevant migrations exist. Local ordering scopes are pending integration.
+- **Ordering:** nullable `sortOrder`, contiguous positions from 1 to N, shared logic, domain adapters, transactions, and PostgreSQL advisory locks. Global uniqueness is implemented for Project, Person, and Service. Local ordering scopes are pending integration.
+- **Contracts:** explicit DTOs, include configurations, and response mappers; shared participant contract and mapper for Project/Service without merging domain operations.
 - **Publication:** independent draft/published states. The target design uses dedicated state transition operations and business validation.
 - **Access:** the target requirement is approved corporate accounts with a single active session across the CMS. The specific authentication mechanism has not yet been finalized.
 
@@ -75,8 +79,10 @@ Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, 
 | Media | Yandex Object Storage (S3), AWS SDK, Sharp |
 | Testing and quality | Vitest, Supertest, Oxlint, Prettier; unit, integration, E2E |
 | Infrastructure | npm workspaces, Docker Compose (PostgreSQL) |
-| Frontend (planned) | React, TypeScript, Vite, React Router, TanStack Query, Axios, CSS Modules / SCSS |
+| Frontend (agreed plan) | Next.js, React, TypeScript, App Router |
 | Future work (planned) | OpenAPI / Swagger, Auth, GitHub Actions, CI/CD, Yandex Cloud deployment |
+
+TanStack Query, Axios, React Hook Form, Zod, CSS Modules / SCSS, dnd-kit, frontend Vitest, and Playwright are candidates. A BFF, Server Actions, Route Handlers, and specific caching strategies have not been agreed. Choices will be finalized during frontend design. The transition from Vite/React Router to Next.js is intended to develop practical knowledge of RSC/Client Components, rendering, caching, hydration, server context, and Next.js operations.
 
 ## Engineering Principles
 
@@ -98,6 +104,8 @@ Project documentation is primarily in Russian. Both README versions are maintain
 | [DEVELOPMENT_STATUS](docs/context/DEVELOPMENT_STATUS.md) | Current implementation status and verification results |
 | [ROADMAP](docs/context/ROADMAP.md) | Development plan |
 | [TECHNICAL_DEBT](docs/context/TECHNICAL_DEBT.md) | Technical debt, deferred decisions, and open questions |
+| [Services API](docs/api/services.md) | Implemented REST contracts for services, participants, and photos |
+| [Services tests](docs/testing/services-manual.md) | Manual and regression test scenario record |
 | [AGENTS.md](AGENTS.md) | Working guidelines for AI assistants |
 
 ## Roadmap
@@ -105,15 +113,16 @@ Project documentation is primarily in Russian. Both README versions are maintain
 - [x] Domain modeling, ER model, PostgreSQL, initial migrations
 - [x] API foundation, configuration, image storage, categories
 - [x] Projects and Persons: basic CRUD and global ordering
-- [ ] ServicesModule
-- [ ] ProductsModule
+- [x] ServicesModule: CRUD, global ordering, participants, gallery
+- [ ] ProductModule
 - [ ] Local ordering for Photo and SocialMedia
 - [ ] Remaining related entities, publication, public API, and authentication
-- [ ] Architecture review and expanded test coverage
-- [ ] Design review and admin frontend
+- [ ] Backend architecture review
+- [ ] Backend Testing & Quality Assurance: unit, integration, E2E, security, concurrency, coverage, CI
+- [ ] Design review and Next.js admin frontend
 - [ ] CI/CD, deployment, and public website integration
 
-The sequence of later milestones is refined in [ROADMAP.md](docs/context/ROADMAP.md).
+The sequence of later milestones is refined in [ROADMAP.md](docs/context/ROADMAP.md). Until QA, manual functional and targeted regression testing continues after each module; earlier critical checks may be agreed separately when necessary.
 
 ## Local Development
 

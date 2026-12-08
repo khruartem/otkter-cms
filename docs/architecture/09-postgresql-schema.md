@@ -1,6 +1,6 @@
 # PostgreSQL Schema
 
-Актуальность: main `e1d18acfe35d6c6af3409f2ef4b0c2022cba8cbb` (03.12.2026). Источник физической реализации — `prisma/schema.prisma` и SQL-миграции вместе. CHECK и partial indexes могут быть определены только в SQL. Документ не утверждает, что все описанные модели уже имеют API.
+Актуальность: main `3074319b2648780f8fb5e79f85511843bf53135a` (08.12.2026, PR #128). Источник физической реализации — `prisma/schema.prisma` и SQL-миграции вместе. CHECK и partial indexes могут быть определены только в SQL. Документ не утверждает, что все описанные модели уже имеют API.
 
 ## 1. Общие принципы
 
@@ -175,7 +175,7 @@ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 
 ### PostgreSQL
 
-На уровне БД гарантируются первичные/внешние ключи, уникальность бизнес-идентификаторов, допустимые значения ограниченных полей, ровно один владелец polymorphic owned entities, отсутствие дублирующих join-строк, корректное каскадное удаление и запрет удаления используемых Image. Сортируемые позиции — NULL либо целое число >= 1. Уникальность позиций действует в областях, перечисленных в разделе 12.
+На уровне БД гарантируются первичные/внешние ключи, уникальность бизнес-идентификаторов, допустимые значения ограниченных полей, ровно один владелец polymorphic owned entities, уникальность пары идентификаторов в join-таблицах с составным PK (категории и упоминания в СМИ), корректное каскадное удаление и запрет удаления используемых Image. Сортируемые позиции — NULL либо целое число >= 1. Уникальность позиций действует в областях, перечисленных в разделе 12. `project_person` и `service_person` имеют собственный UUID и не имеют UNIQUE на паре владельца и персоны; общее правило о запрете повторяющихся join-строк к ним не применяется.
 
 ### Application layer
 
@@ -271,7 +271,7 @@ project.icon 0..1 ↔ 0..1 image
 | title | TEXT | Нет |  | Заголовок |
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
-| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
+| sort_order | INTEGER | Да | UNIQUE, CHECK >= 1 | Порядок |
 | image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
@@ -301,11 +301,12 @@ service.category_icon 0..1 ↔ 0..1 image
 - `category_icon_id` уникален в пределах этой таблицы и роли.
 - `CHECK (sort_order >= 1)`; NULL допускается.
 - `publication_status` принимает только `draft` или `published`.
-- UNIQUE для sort_order пока не добавлен; предстоит миграция при реализации модуля.
+- `sort_order` уникален в пределах таблицы. `Service.sortOrder Int? @unique` в Prisma. Индекс добавлен миграцией `20261205112427_unique_service_sort_order`; CHECK `service_sort_order_positive_check` уже существовал с 25.11.2026.
 
 #### Индексы
 
 - уникальный индекс по `slug`;
+- уникальный индекс `service_sort_order_key` по `sort_order`;
 - уникальный индекс по `image_id`;
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
@@ -1036,13 +1037,21 @@ product_characteristic 1 ─── 1 product_characteristic_list
 |---|---|---|---|---|
 | Project | Все проекты | Есть | Глобальный | Реализован |
 | Person | Все персоны | Есть | Глобальный | Реализован |
-| Service | Все услуги | Есть | Пока нет | План |
+| Service | Все услуги | Есть | Глобальный | Реализован |
 | Product | Все товары | Есть | Пока нет | План |
 | Photo | Один владелец | Есть | Четыре составных индекса | План |
 | SocialMedia | Одна персона | Есть | `(person_id, sort_order)` | План |
 
-Все шесть `sort_order` nullable. CHECK добавлен миграцией `20261125123742_add_photo_sort_order_and_constraints`. PostgreSQL допускает NULL в CHECK и несколько NULL в обычном UNIQUE; отдельный partial unique index не требуется ради одного только NULL. Уникальность Project и Person добавлена отдельными миграциями; SocialMedia — `20261124122754_add_social_media_sort_order`; Photo — `20261125123742_add_photo_sort_order_and_constraints`.
+Все шесть `sort_order` nullable. CHECK добавлен миграцией `20261125123742_add_photo_sort_order_and_constraints`. PostgreSQL допускает NULL в CHECK и несколько NULL в обычном UNIQUE; отдельный partial unique index не требуется ради одного только NULL. Уникальность Project, Person и Service добавлена отдельными миграциями (для Service — `20261205112427_unique_service_sort_order`); SocialMedia — `20261124122754_add_social_media_sort_order`; Photo — `20261125123742_add_photo_sort_order_and_constraints`.
 
-Непрерывность 1..N обеспечивается application layer, не UNIQUE/CHECK. OrderingService использует транзакционный advisory lock по области, временный сброс позиций в NULL и последовательное назначение. Перестановка принимает точный набор упорядоченных UUID; включение и исключение — отдельные операции. Удаление упорядоченной сущности и пересчёт позиций выполняются в одной транзакции. Project/Person не принимают sortOrder в обычных входных DTO. В Photo/SocialMedia прямое назначение пока остаётся до локальной интеграции.
+Непрерывность 1..N обеспечивается application layer, не UNIQUE/CHECK. OrderingService использует транзакционный advisory lock по области, временный сброс позиций в NULL и последовательное назначение. Перестановка принимает точный набор упорядоченных UUID; включение и исключение — отдельные операции. Удаление упорядоченной сущности и пересчёт позиций выполняются в одной транзакции. Project/Person/Service не принимают sortOrder в обычных входных DTO. Service использует `ServiceOrderingAdapter` с `lockKey = 'services'`. Product остаётся следующим этапом. В Photo/SocialMedia прямое назначение пока остаётся до локальной интеграции.
+
+Миграция Service добавляет только индекс (повторный CHECK не требуется):
+
+```sql
+CREATE UNIQUE INDEX "service_sort_order_key" ON "service"("sort_order");
+```
+
+При применении миграции существующие ненулевые значения должны быть уникальны; наличие нескольких NULL не мешает созданию индекса. Применение миграции и генерация Prisma Client подтверждены пользователем. Ручные сценарии подтвердили глобальный порядок Service и независимость доменов при последовательных операциях; конкурентность/rollback проверяются отдельно на этапе QA.
 
 Схема авторизации ещё не разработана; будущие модели пользователей и сессий не включены в физическую схему.
