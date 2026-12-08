@@ -4,16 +4,19 @@
 
 | Тема | Что уже разбирали и применяли | Дальнейшее закрепление |
 |---|---|---|
-| Domain-first | Use cases, glossary, domain/ER/physical model, бизнес-полнота vs целостность | Не повторять с нуля |
-| PostgreSQL | UUID, PK/FK, UNIQUE с NULL, CHECK, enum, timestamps, индексы, delete policies, M:N и explicit join, ACID | Query plans, конкуренция, scoped locks |
-| Prisma | schema, map/relations, generate/validate/migrate, ручной SQL, adapter-pg, include/select, GetPayload, ошибки P2002/P2003/P2025 | Транзакционные и production миграции |
-| NestJS | CLI, modules/providers/exports/imports, DI, controllers/services, decorators, config, lifecycle hooks, pipes, interceptors | Guards/Auth, filters, OpenAPI |
-| REST и DTO | GET/POST/PATCH/PUT/DELETE, 201/204/400/404/409, UUID, runtime validation, whitelist, PartialType/OmitType, null/undefined | Публичный API, publication contracts |
-| TypeScript | strict, types vs runtime, ESM .js imports, type-only, satisfies, as const/readonly, generics, interfaces/callbacks | Не повторять основы; generics при реальной задаче |
-| Media | S3 SDK, buckets, config, HeadBucket, multipart/Multer, Sharp, WebP, metadata, compensation, response mapping | Orphan cleanup и production media |
-| Vitest | unit vs integration vs E2E, describe/it/expect, vi.fn, spyOn, mocks, matchers, тестирование Storage реальными примерами | Расширять coverage по реальным модулям |
-| Архитектура | Adapter, composition vs inheritance, DI, separation of concerns, callback удаления, преждевременные абстракции | Сравнение после новых реализаций |
-| Ordering | Set equality, scope, transactions, advisory locks, двухфазное обновление, nullable unique, детерминированный orderBy | Service/Product, локальные scope, rollback/concurrency |
-| Инфраструктура | npm workspaces, Docker/Compose, env, git/PR, build/lint | CI/CD, deploy, security/observability |
+| Domain-first | Use cases, glossary, domain/ER/physical model, бизнес-полнота vs целостность; Service.categoryIcon обязателен при публикации, но не в draft | Product, публикация, не повторять с нуля |
+| PostgreSQL | UUID, PK/FK, UNIQUE с NULL, CHECK, enum, timestamps, индексы, delete policies, M:N и explicit join, ACID; Service UNIQUE поверх существующего CHECK, разные роли Image, локальная уникальность фото | Query plans, конкуренция, scoped locks; SQL-тесты ограничений |
+| Prisma | schema, map/relations, generate/validate/migrate, ручной SQL, adapter-pg, include/select, GetPayload, ошибки P2002/P2003/P2025; повторно применены в Service; scalar FK vs connect в ServicePerson/Photo | Транзакционные и production миграции |
+| NestJS | CLI, modules/providers/exports/imports, DI, controllers/services, decorators, config, lifecycle hooks, pipes, interceptors; регистрация ServicePersons/ServicePhotos, экспорт общего mapper | Guards/Auth, filters, OpenAPI |
+| REST и DTO | GET/POST/PATCH/PUT/DELETE, 201/204/400/404/409, UUID, runtime validation, whitelist, PartialType/OmitType, null/undefined; общий DTO участников, исключение personId из PATCH; отдельные операции ordering | Публичный API, publication contracts, nullable DTO typing |
+| TypeScript | strict, types vs runtime, ESM .js imports, type-only, satisfies, as const/readonly, generics, interfaces/callbacks; структурная совместимость ProjectPerson/ServicePerson с минимальным типом; generic не нужен, если не сохраняется входной тип | Закреплять различия статической типизации и runtime, excess property checks, применять generics при необходимости |
+| Response mapping | Явный выбор выходных полей, вложенные DTO, композиция мапперов; spread копирует фактические дополнительные поля, тип DTO их не удаляет; исправление применено в общем mapper | Unit-проверка точного выходного контракта, аудит утечек в Auth |
+| Media | S3 SDK, buckets, config, HeadBucket, multipart/Multer, Sharp, WebP, metadata, compensation, response mapping; ServicePhoto использует существующие Image/Photo, CASCADE владельца и RESTRICT Image | Orphan cleanup и production media; отдельно проверить физические S3-объекты |
+| Vitest | Ранее: unit vs integration vs E2E, describe/it/expect, vi.fn, spyOn, mocks, matchers, тестирование Storage реальными примерами. В текущем чате повторно разобраны AAA и изоляция mapper; unit не написан | Системное обучение и реализация на этапе Backend Testing & QA; конфигурация, fixtures, mocks, CI, coverage |
+| Архитектура | Adapter, composition vs inheritance, DI, separation of concerns, callback удаления, преждевременные абстракции; ADR-20: обобщить только совпадающий контракт, сохранить доменные сервисы | Сравнение CRUD/адаптеров/Photo после новых реализаций |
+| Ordering | Set equality, scope, transactions, advisory locks, двухфазное обновление, nullable unique, детерминированный orderBy; третий адаптер Service, 20/20 ручных сценариев | Product, локальные scope, rollback/concurrency |
+| Ручное тестирование | Позитивные/негативные сценарии, проверка HTTP-статуса и неизменности БД, целевая регрессия после рефакторинга; 108 сценариев Service и 27 Projects подтверждены | Превратить сценарии в воспроизводимые автоматические проверки, не приравнивать их к coverage |
+| Инфраструктура | npm workspaces, Docker/Compose, env, git/PR, build/lint | CI/CD, deploy, security/observability; текущий линтер не подтверждён |
+| Next.js (предстоит) | 08.12 согласован целевой стек и граница NestJS/Next.js; реализация frontend и практическое освоение не начинались | App Router, RSC/Client Components, рендеринг, кеширование, гидратация, серверный контекст, REST, сессии, эксплуатация |
 
-Следующий урок: короткое закрепление PostgreSQL nullable UNIQUE для Service, миграция и самостоятельная реализация. Новые темы объяснять непосредственно на CMS. Не выдавать готовую реализацию по умолчанию.
+Следующий урок: ProductModule — анализ Prisma-модели, nullable UNIQUE и существующий CHECK, специфические атрибуты и DTO (например Decimal и признаки товара), согласование границ связанных характеристик. Не повторять весь CRUD и Ordering с нуля; объяснять новое на реальной задаче. Автоматизированное тестирование не считать освоенным по одному наличию Vitest; отдельный учебный этап согласован 08.12.2026. Код за пользователя — только по прямому запросу.

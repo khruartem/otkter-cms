@@ -12,10 +12,22 @@ CMS управляет контентом публичного сайта https:
 Пять согласованных корпоративных аккаунтов; одна активная сессия на всю CMS, включая запрет повторного входа того же пользователя. Нет параллельного редактирования и отдельной истории редакций MVP. Реальные адреса не хранить в публичной документации; способ конфигурации allowlist определить позже. Passwordless по email, PostgreSQL, атомарный захват сессии, heartbeat/30 минут, 409 при занятой CMS, одинаковые права — обсуждавшийся дизайн, детали проверить и согласовать в AuthModule. Прежний общий пароль и формулировка «один администратор» устарели. Не считать RBAC обязательным без новых требований.
 
 ## Стек
-Фактически: npm workspaces (package-lock), Node.js, NestJS, TypeScript strict/ESM, Prisma 7 + adapter-pg/pg, PostgreSQL, Docker Compose, REST, class-validator/class-transformer, AWS SDK S3, Sharp/WebP, Vitest/Supertest, Oxlint, Prettier. Конфигурация через ConfigModule и корневой .env; только .env.example в git. Prisma в корне `prisma/`, клиент в `apps/api/src/generated/prisma/`. План: React/TS/Vite, React Router, TanStack Query, Axios, CSS Modules/SCSS; Swagger/OpenAPI, auth, CI/CD и Yandex Cloud. Не считать запланированные компоненты реализованными. Первоначальный JWT/HttpOnly/Argon2 пересмотреть с учётом нового auth.
+Фактически: npm workspaces (package-lock), Node.js, NestJS, TypeScript strict/ESM, Prisma 7 + adapter-pg/pg, PostgreSQL, Docker Compose, REST, class-validator/class-transformer, AWS SDK S3, Sharp/WebP, Vitest/Supertest, Oxlint, Prettier. Конфигурация через ConfigModule и корневой .env; только .env.example в git. Prisma в корне `prisma/`, клиент в `apps/api/src/generated/prisma/`.
+
+Frontend (решение 08.12.2026, [ADR-19](../adr/README.md#adr-19-nextjs-для-административной-панели)): Next.js, React, TypeScript, App Router. Заменяет прежний план React + Vite + React Router для admin. TanStack Query, Axios, React Hook Form, Zod, CSS Modules / SCSS, dnd-kit, Vitest для frontend, Playwright — кандидаты, не утверждённые зависимости. План backend/инфраструктуры: Swagger/OpenAPI, auth, CI/CD и Yandex Cloud. Не считать запланированные компоненты реализованными. Первоначальный JWT/HttpOnly/Argon2 пересмотреть с учётом нового auth.
 
 ## Архитектура
-Модульный монолит, domain-first, монорепозиторий. Controller → Service → PrismaService; controller использует ResponseMapper для HTTP-контракта. Общие инфраструктурные модули Storage, Prisma, Ordering. DTO отдельно от ORM-моделей. Типы payload выводятся из include-конфигураций. Доменные ошибки поверх общего handlePrismaError. Для MVP не создавать repository-слой или базовый CRUD без реальной необходимости. Подробнее [ADR](../adr/README.md).
+Модульный монолит backend, domain-first, монорепозиторий. Controller → Service → PrismaService; controller использует ResponseMapper для HTTP-контракта. Общие инфраструктурные модули Storage, Prisma, Ordering. DTO отдельно от ORM-моделей. Типы payload выводятся из include-конфигураций. Доменные ошибки поверх общего handlePrismaError. Для MVP не создавать repository-слой или базовый CRUD без реальной необходимости. Для одинакового контракта участников Project и Service используются общие DTO и PersonParticipantResponseMapper из PersonsModule; операции над связями остаются в соответствующих доменных сервисах (ADR-20).
 
-## Дизайн
-После backend сравнить существующие макеты CMS с реальными контрактами и подготовить ТЗ дизайнеру. Не подгонять backend под устаревший UI. Доступ к Figma ранее был ограничен лимитом Starter; сами макеты в этом восстановлении не просмотрены.
+Целевая граница приложений:
+
+```text
+Admin (Next.js) ── REST ──┐
+                        ├── NestJS ── Prisma ── PostgreSQL
+Public website ── REST ─┘        └── Storage / S3
+```
+
+NestJS остаётся самостоятельным backend-приложением и единственным владельцем доменной логики, бизнес-валидации, PostgreSQL/Prisma, авторизации и глобальной сессии. Next.js не дублирует эти обязанности и не обращается напрямую к доменным таблицам. Публичный сайт использует NestJS API независимо от admin. BFF, Server Actions, Route Handlers, кеширование и конкретные способы передачи сессии не утверждены; согласовать при проектировании frontend с учётом Auth. Дополнительная сложность Next.js осознанно принята ради обучения. Подробнее [ADR](../adr/README.md).
+
+## Дизайн и качество
+После завершения backend и архитектурного аудита сравнить существующие макеты CMS с реальными контрактами и подготовить ТЗ дизайнеру. Не подгонять backend под устаревший UI. Доступ к Figma ранее был ограничен лимитом Starter; сами макеты в этом восстановлении не просмотрены. До начала frontend также пройти отдельный этап Backend Testing & Quality Assurance; точную организацию работ согласовать согласно [ROADMAP](ROADMAP.md). До этого каждый модуль проверять вручную и проводить целевую регрессию.
