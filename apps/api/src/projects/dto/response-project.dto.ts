@@ -1,7 +1,7 @@
 import type { ResponseCategoryDto } from '../../categories/dto/response-category.dto.js';
 import type { ResponseEventDto } from '../../events/dto/response-event.dto.js';
 import type { ResponseImageDto } from '../../images/dto/response-image.dto.js';
-import type { ResponseProjectPersonDto } from './response-project-person.dto.js';
+import type { ResponsePersonParticipantDto } from '../../persons/dto/response-person-participant.dto.js';
 import type { ResponsePhotoDto } from '../../photos/dto/response-photo.dto.js';
 
 import type { PublicationStatus } from '../../generated/prisma/client.js';
@@ -20,7 +20,7 @@ export class ResponseProjectDto {
   categories: ResponseCategoryDto[];
   categoryIsAttention: boolean;
   events: ResponseEventDto[];
-  persons: ResponseProjectPersonDto[];
+  persons: ResponsePersonParticipantDto[];
   photos: ResponsePhotoDto[];
   isMain: boolean;
   isActive: boolean;

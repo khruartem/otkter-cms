@@ -12,10 +12,16 @@ import { PersonsController } from './persons.controller.js';
 import { PersonsService } from './persons.service.js';
 import { PersonResponseMapper } from './mappers/person-response.mapper.js';
 import { PersonOrderingAdapter } from './adapters/person-ordering.adapter.js';
+import { PersonParticipantResponseMapper } from './mappers/person-participant-response.mapper.js';
 
 @Module({
   controllers: [PersonsController],
-  providers: [PersonsService, PersonResponseMapper, PersonOrderingAdapter],
+  providers: [
+    PersonsService,
+    PersonResponseMapper,
+    PersonParticipantResponseMapper,
+    PersonOrderingAdapter,
+  ],
   imports: [
     PrismaModule,
     ImagesModule,
@@ -24,6 +30,6 @@ import { PersonOrderingAdapter } from './adapters/person-ordering.adapter.js';
     PhotosModule,
     OrderingModule,
   ],
-  exports: [PersonResponseMapper],
+  exports: [PersonResponseMapper, PersonParticipantResponseMapper],
 })
 export class PersonsModule {}

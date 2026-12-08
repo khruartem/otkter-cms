@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { CategoryResponseMapper } from '../../categories/mappers/category-response.mapper.js';
 import { ImageResponseMapper } from '../../images/mappers/image-response.mapper.js';
 import { EventResponseMapper } from '../../events/mappers/event-response.mapper.js';
-import { PersonResponseMapper } from '../../persons/mappers/person-response.mapper.js';
+import { PersonParticipantResponseMapper } from '../../persons/mappers/person-participant-response.mapper.js';
 import { PhotoResponseMapper } from '../../photos/mappers/photo-response.mapper.js';
 
 import { ResponseProjectDto } from '../dto/response-project.dto.js';
@@ -16,7 +16,7 @@ export class ProjectResponseMapper {
     private readonly imageResponseMapper: ImageResponseMapper,
     private readonly categoryResponseMapper: CategoryResponseMapper,
     private readonly eventResponseMapper: EventResponseMapper,
-    private readonly personResponseMapper: PersonResponseMapper,
+    private readonly personParticipantResponseMapper: PersonParticipantResponseMapper,
     private readonly photoResponseMapper: PhotoResponseMapper,
   ) {}
 
@@ -62,12 +62,9 @@ export class ProjectResponseMapper {
       ),
       categoryIsAttention,
       events: events.map((event) => this.eventResponseMapper.toDto(event)),
-      persons: persons.map(({ id, role, extra, person }) => ({
-        id,
-        role,
-        extra,
-        person: this.personResponseMapper.toDto(person),
-      })),
+      persons: persons.map((person) =>
+        this.personParticipantResponseMapper.toDto(person),
+      ),
       photos: photos.map((photo) => this.photoResponseMapper.toDto(photo)),
       createdAt,
       updatedAt,

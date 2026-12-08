@@ -10,11 +10,11 @@ import {
 } from '@nestjs/common';
 
 import { ProjectsService } from './projects.service.js';
-import { UpdateProjectPersonDto } from './dto/update-project-person.dto.js';
+import { UpdatePersonParticipantDto } from '../persons/dto/update-person-participant.dto.js';
 import { ProjectPerson } from '../generated/prisma/client.js';
 
 @Controller('project-persons')
-export class ProjectPersonController {
+export class ProjectPersonsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @Delete(':id')
@@ -28,7 +28,7 @@ export class ProjectPersonController {
   @Patch(':id')
   async updateProjectPerson(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateProjectPersonDto,
+    @Body() dto: UpdatePersonParticipantDto,
   ): Promise<ProjectPerson> {
     return this.projectsService.updatePerson(id, dto);
   }

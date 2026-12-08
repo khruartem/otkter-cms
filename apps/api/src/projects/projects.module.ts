@@ -9,14 +9,14 @@ import { PhotosModule } from '../photos/photos.module.js';
 import { OrderingModule } from '../ordering/ordering.module.js';
 
 import { ProjectsController } from './projects.controller.js';
-import { ProjectPersonController } from './project-person.controller.js';
+import { ProjectPersonsController } from './project-persons.controller.js';
 
 import { ProjectsService } from './projects.service.js';
 import { ProjectResponseMapper } from './mappers/project-response.mapper.js';
 import { ProjectOrderingAdapter } from './adapters/project-ordering.adapter.js';
 
 @Module({
-  controllers: [ProjectsController, ProjectPersonController],
+  controllers: [ProjectsController, ProjectPersonsController],
   providers: [ProjectsService, ProjectResponseMapper, ProjectOrderingAdapter],
   imports: [
     PrismaModule,
