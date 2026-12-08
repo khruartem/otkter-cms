@@ -7,8 +7,9 @@ import { CreatePhotoDto } from './dto/create-photo.dto.js';
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 
 import { projectPhotoErrorMessages } from './config/project-photo-error-messages.js';
-import { photoErrorMessages } from './config/photo-error-messages.js';
+import { servicePhotoErrorMessages } from './config/service-photo-error-messages.js';
 import { personPhotoErrorMessages } from './config/person-photo-error-messages.js';
+import { photoErrorMessages } from './config/photo-error-messages.js';
 import { photoDetailsInclude } from './config/photo-details-include.js';
 
 import type { PhotoDetails } from './types.js';
@@ -58,6 +59,28 @@ export class PhotosService {
       });
     } catch (error) {
       handlePrismaError(error, personPhotoErrorMessages);
+    }
+  }
+
+  async createForService(
+    serviceId: string,
+    dto: CreatePhotoDto,
+  ): Promise<PhotoDetails> {
+    try {
+      return await this.prismaService.photo.create({
+        data: {
+          sortOrder: dto.sortOrder,
+          service: {
+            connect: { id: serviceId },
+          },
+          image: {
+            connect: { id: dto.imageId },
+          },
+        },
+        include: photoDetailsInclude,
+      });
+    } catch (error) {
+      handlePrismaError(error, servicePhotoErrorMessages);
     }
   }
 

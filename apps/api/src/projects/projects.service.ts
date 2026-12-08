@@ -7,8 +7,8 @@ import { ProjectOrderingAdapter } from './adapters/project-ordering.adapter.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { AddProjectCategoryDto } from './dto/add-project-category.dto.js';
-import { AddProjectPersonDto } from './dto/add-project-person.dto.js';
-import { UpdateProjectPersonDto } from './dto/update-project-person.dto.js';
+import { AddPersonParticipantDto } from '../persons/dto/add-person-participant.dto.js';
+import { UpdatePersonParticipantDto } from '../persons/dto/update-person-participant.dto.js';
 
 import type { ProjectDetails } from './types.js';
 import type {
@@ -125,7 +125,7 @@ export class ProjectsService {
 
   async assignPerson(
     projectId: string,
-    dto: AddProjectPersonDto,
+    dto: AddPersonParticipantDto,
   ): Promise<ProjectPerson> {
     try {
       return await this.prismaService.projectPerson.create({
@@ -151,7 +151,7 @@ export class ProjectsService {
 
   async updatePerson(
     id: string,
-    dto: UpdateProjectPersonDto,
+    dto: UpdatePersonParticipantDto,
   ): Promise<ProjectPerson> {
     try {
       return await this.prismaService.projectPerson.update({

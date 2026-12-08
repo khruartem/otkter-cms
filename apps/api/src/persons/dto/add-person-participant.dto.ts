@@ -1,6 +1,6 @@
 import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
-export class AddProjectPersonDto {
+export class AddPersonParticipantDto {
   @IsUUID()
   @IsNotEmpty()
   personId!: string;

@@ -19,7 +19,7 @@ import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import type { ResponseProjectDto } from './dto/response-project.dto.js';
 import { AddProjectCategoryDto } from './dto/add-project-category.dto.js';
-import { AddProjectPersonDto } from './dto/add-project-person.dto.js';
+import { AddPersonParticipantDto } from '../persons/dto/add-person-participant.dto.js';
 import { ReorderDto } from '../ordering/dto/reorder.dto.js';
 import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 
@@ -123,7 +123,7 @@ export class ProjectsController {
   @Post(':id/persons')
   async addProjectPerson(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AddProjectPersonDto,
+    @Body() dto: AddPersonParticipantDto,
   ): Promise<ProjectPerson> {
     return this.projectsService.assignPerson(id, dto);
   }
