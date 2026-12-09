@@ -143,7 +143,7 @@ model Product {
   shortDescription        String?           @map("short_description") @db.Text
   description             String?           @db.Text
   price                   Decimal?          @db.Decimal(10, 2)
-  sortOrder               Int?              @map("sort_order")
+  sortOrder               Int?              @unique @map("sort_order")
   imageId                 String?           @unique @map("image_id") @db.Uuid
   posterId                String?           @unique @map("poster_id") @db.Uuid
   previewId               String?           @unique @map("preview_id") @db.Uuid
