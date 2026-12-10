@@ -7,6 +7,7 @@ import { PhotosController } from './photos.controller.js';
 import { ProjectPhotosController } from './project-photos.controller.js';
 import { PersonPhotosController } from './person-photos.controller.js';
 import { ServicePhotosController } from './service-photos.controller.js';
+import { ProductPhotosController } from './product-photos.controller.js';
 
 import { PhotosService } from './photos.service.js';
 import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
@@ -18,6 +19,7 @@ import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
     ProjectPhotosController,
     PersonPhotosController,
     ServicePhotosController,
+    ProductPhotosController,
   ],
   imports: [PrismaModule, ImagesModule],
   exports: [PhotoResponseMapper],
