@@ -9,6 +9,7 @@ import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 import { projectPhotoErrorMessages } from './config/project-photo-error-messages.js';
 import { servicePhotoErrorMessages } from './config/service-photo-error-messages.js';
 import { personPhotoErrorMessages } from './config/person-photo-error-messages.js';
+import { productPhotoErrorMessages } from './config/product-photo-error-messages.js';
 import { photoErrorMessages } from './config/photo-error-messages.js';
 import { photoDetailsInclude } from './config/photo-details-include.js';
 
@@ -81,6 +82,28 @@ export class PhotosService {
       });
     } catch (error) {
       handlePrismaError(error, servicePhotoErrorMessages);
+    }
+  }
+
+  async createForProduct(
+    productId: string,
+    dto: CreatePhotoDto,
+  ): Promise<PhotoDetails> {
+    try {
+      return await this.prismaService.photo.create({
+        data: {
+          sortOrder: dto.sortOrder,
+          product: {
+            connect: { id: productId },
+          },
+          image: {
+            connect: { id: dto.imageId },
+          },
+        },
+        include: photoDetailsInclude,
+      });
+    } catch (error) {
+      handlePrismaError(error, productPhotoErrorMessages);
     }
   }
 
