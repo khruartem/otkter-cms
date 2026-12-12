@@ -2,6 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 
 import { categoryImagesInclude } from '../../categories/config/category-images-include.js';
 import { photoDetailsInclude } from '../../photos/config/photo-details-include.js';
+import { productCharacteristicListDetailsInclude } from './product-characteristic-list-details-include.js';
 
 export const productDetailsInclude = {
   image: true,
@@ -18,5 +19,8 @@ export const productDetailsInclude = {
   photos: {
     include: photoDetailsInclude,
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+  },
+  characteristicLists: {
+    include: productCharacteristicListDetailsInclude,
   },
 } as const satisfies Prisma.ProductInclude;

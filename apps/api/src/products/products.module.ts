@@ -15,6 +15,12 @@ import { OrderingModule } from '../ordering/ordering.module.js';
 @Module({
   controllers: [ProductsController],
   providers: [ProductsService, ProductResponseMapper, ProductOrderingAdapter],
-  imports: [PrismaModule, ImagesModule, CategoriesModule, PhotosModule, OrderingModule],
+  imports: [
+    PrismaModule,
+    ImagesModule,
+    CategoriesModule,
+    PhotosModule,
+    OrderingModule,
+  ],
 })
 export class ProductsModule {}

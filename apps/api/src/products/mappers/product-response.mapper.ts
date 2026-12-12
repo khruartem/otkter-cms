@@ -5,7 +5,13 @@ import { ImageResponseMapper } from '../../images/mappers/image-response.mapper.
 import { PhotoResponseMapper } from '../../photos/mappers/photo-response.mapper.js';
 
 import type { ResponseProductDto } from '../dto/response-product.dto.js';
-import type { ProductDetails } from '../types.js';
+import type {
+  ProductCharacteristicListDetails,
+  ProductDetails,
+} from '../types.js';
+import type { ProductCharacteristic } from '../../generated/prisma/client.js';
+import type { ResponseProductCharacteristicDto } from '../dto/response-product-characteristic.dto.js';
+import type { ResponseProductCharacteristicListDto } from '../dto/response-product-characteristic-list.dto.js';
 
 @Injectable()
 export class ProductResponseMapper {
@@ -31,6 +37,7 @@ export class ProductResponseMapper {
       categories,
       isAvailable,
       requiresCharacteristics,
+      characteristicLists,
       photos,
       createdAt,
       updatedAt,
@@ -51,6 +58,9 @@ export class ProductResponseMapper {
       icon: icon ? this.imageResponseMapper.toDto(icon) : null,
       isAvailable,
       requiresCharacteristics,
+      characteristicLists: characteristicLists.map((list) =>
+        this.toCharacteristicListDto(list),
+      ),
       categories: categories.map(({ category }) =>
         this.categoryResponseMapper.toDto(category),
       ),
@@ -59,5 +69,27 @@ export class ProductResponseMapper {
       updatedAt,
       publicationStatus,
     };
+  }
+
+  toCharacteristicListDto(
+    list: ProductCharacteristicListDetails,
+  ): ResponseProductCharacteristicListDto {
+    const { id, title, characteristics } = list;
+
+    return {
+      id,
+      title,
+      characteristics: characteristics.map((characteristic) =>
+        this.toCharacteristicDto(characteristic),
+      ),
+    };
+  }
+
+  toCharacteristicDto(
+    characteristic: ProductCharacteristic,
+  ): ResponseProductCharacteristicDto {
+    const { id, text, color } = characteristic;
+
+    return { id, text, color };
   }
 }
