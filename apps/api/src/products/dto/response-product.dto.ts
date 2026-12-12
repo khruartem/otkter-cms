@@ -1,6 +1,7 @@
 import type { ResponseImageDto } from '../../images/dto/response-image.dto.js';
 import type { ResponseCategoryDto } from '../../categories/dto/response-category.dto.js';
 import type { ResponsePhotoDto } from '../../photos/dto/response-photo.dto.js';
+import type { ResponseProductCharacteristicListDto } from './response-product-characteristic-list.dto.js';
 
 import type { PublicationStatus } from '../../generated/prisma/client.js';
 
@@ -19,6 +20,7 @@ export class ResponseProductDto {
   categories: ResponseCategoryDto[];
   photos: ResponsePhotoDto[];
   requiresCharacteristics: boolean;
+  characteristicLists: ResponseProductCharacteristicListDto[];
   isAvailable: boolean;
   createdAt: Date;
   updatedAt: Date;

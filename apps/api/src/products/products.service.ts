@@ -12,8 +12,8 @@ import { handleProductError } from './utils/handle-product-error.js';
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 
 import { productOrderBy } from './config/product-order-by.js';
-import { productDetailsInclude } from './config/product-details-include.js';
 import { productCategoryErrorMessages } from './config/product-category-error-messages.js';
+import { productDetailsInclude } from './config/product-details-include.js';
 
 import type { ProductDetails } from './types.js';
 import type { ProductCategory } from '../generated/prisma/client.js';
