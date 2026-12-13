@@ -14,6 +14,7 @@ import {
 
 import { ProductsService } from './products.service.js';
 import { ProductResponseMapper } from './mappers/product-response.mapper.js';
+import { ProductCharacteristicListsService } from './product-characteristic-lists.service.js';
 
 import { CreateProductDto } from './dto/create-product.dto.js';
 import type { ResponseProductDto } from './dto/response-product.dto.js';
@@ -21,6 +22,8 @@ import { ReorderDto } from '../ordering/dto/reorder.dto.js';
 import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
+import { CreateProductCharacteristicListDto } from './dto/create-product-characteristic-list.dto.js';
+import { ResponseProductCharacteristicListDto } from './dto/response-product-characteristic-list.dto.js';
 
 import type { ProductCategory } from '../generated/prisma/client.js';
 
@@ -29,6 +32,7 @@ export class ProductsController {
   constructor(
     private readonly productsService: ProductsService,
     private readonly productResponseMapper: ProductResponseMapper,
+    private readonly productCharacteristicListsService: ProductCharacteristicListsService,
   ) {}
 
   @Post()
@@ -114,5 +118,15 @@ export class ProductsController {
     @Param('categoryId', ParseUUIDPipe) categoryId: string,
   ): Promise<void> {
     await this.productsService.unassignCategory(id, categoryId);
+  }
+
+  @Post(':id/characteristic-lists')
+  async createCharacteristicList(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateProductCharacteristicListDto,
+  ): Promise<ResponseProductCharacteristicListDto> {
+    const list = await this.productCharacteristicListsService.create(id, dto);
+
+    return this.productResponseMapper.toCharacteristicListDto(list);
   }
 }
