@@ -4,17 +4,25 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { ImagesModule } from '../images/images.module.js';
 import { CategoriesModule } from '../categories/categories.module.js';
 import { PhotosModule } from '../photos/photos.module.js';
-
-import { ProductsController } from './products.controller.js';
-
-import { ProductsService } from './products.service.js';
-import { ProductResponseMapper } from './mappers/product-response.mapper.js';
-import { ProductOrderingAdapter } from './adapters/product-ordering.adapter.js';
 import { OrderingModule } from '../ordering/ordering.module.js';
 
+import { ProductsController } from './products.controller.js';
+import { ProductCharacteristicListsController } from './product-characteristic-lists.controller.js';
+
+import { ProductsService } from './products.service.js';
+import { ProductCharacteristicListsService } from './product-characteristic-lists.service.js';
+
+import { ProductResponseMapper } from './mappers/product-response.mapper.js';
+import { ProductOrderingAdapter } from './adapters/product-ordering.adapter.js';
+
 @Module({
-  controllers: [ProductsController],
-  providers: [ProductsService, ProductResponseMapper, ProductOrderingAdapter],
+  controllers: [ProductsController, ProductCharacteristicListsController],
+  providers: [
+    ProductsService,
+    ProductCharacteristicListsService,
+    ProductResponseMapper,
+    ProductOrderingAdapter,
+  ],
   imports: [
     PrismaModule,
     ImagesModule,
