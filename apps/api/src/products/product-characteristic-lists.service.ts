@@ -1,11 +1,16 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service.js';
+
 import { CreateProductCharacteristicListDto } from './dto/create-product-characteristic-list.dto.js';
-import { ProductCharacteristicListDetails } from './types.js';
-import { productCharacteristicListDetailsInclude } from './config/product-characteristic-list-details-include.js';
-import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
-import { productCharacteristicListErrorMessages } from './config/product-characteristic-list-error-messages.js';
 import { UpdateProductCharacteristicListDto } from './dto/update-product-characteristic-list.dto.js';
+
+import { productCharacteristicListDetailsInclude } from './config/product-characteristic-list-details-include.js';
+import { productCharacteristicListErrorMessages } from './config/product-characteristic-list-error-messages.js';
+
+import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
+
+import type { ProductCharacteristicListDetails } from './types.js';
 
 @Injectable()
 export class ProductCharacteristicListsService {
