@@ -11,6 +11,7 @@ import { ProductCharacteristicListsController } from './product-characteristic-l
 
 import { ProductsService } from './products.service.js';
 import { ProductCharacteristicListsService } from './product-characteristic-lists.service.js';
+import { ProductCharacteristicsService } from './product-characteristic.service.js';
 
 import { ProductResponseMapper } from './mappers/product-response.mapper.js';
 import { ProductOrderingAdapter } from './adapters/product-ordering.adapter.js';
@@ -20,6 +21,7 @@ import { ProductOrderingAdapter } from './adapters/product-ordering.adapter.js';
   providers: [
     ProductsService,
     ProductCharacteristicListsService,
+    ProductCharacteristicsService,
     ProductResponseMapper,
     ProductOrderingAdapter,
   ],
