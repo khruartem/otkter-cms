@@ -52,7 +52,7 @@ export class ProductCharacteristicListsService {
     }
   }
 
-  async delete(id: string): Promise<void> {
+  async remove(id: string): Promise<void> {
     try {
       await this.prismaService.productCharacteristicList.delete({
         where: { id },

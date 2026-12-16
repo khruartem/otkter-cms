@@ -3,9 +3,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 import { CreateProductCharacteristicDto } from './dto/create-product-characteristic.dto.js';
+import { UpdateProductCharacteristicDto } from './dto/update-product-characteristic.dto.js';
 
-import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
-import { productCharacteristicErrorMessages } from './config/product-characteristic-error-messages.js';
+import { handleProductCharacteristicError } from './utils/handle-product-characteristic-error.js';
 
 import type { ProductCharacteristic } from '../generated/prisma/client.js';
 
@@ -41,7 +41,43 @@ export class ProductCharacteristicsService {
         },
       });
     } catch (error) {
-      handlePrismaError(error, productCharacteristicErrorMessages);
+      handleProductCharacteristicError(error);
+    }
+  }
+
+  async update(
+    id: string,
+    dto: UpdateProductCharacteristicDto,
+  ): Promise<ProductCharacteristic> {
+    try {
+      const characteristic =
+        await this.prismaService.productCharacteristic.findUniqueOrThrow({
+          where: { id },
+        });
+
+      const nextColor =
+        dto.color === undefined ? characteristic.color : dto.color;
+      const nextText = dto.text === undefined ? characteristic.text : dto.text;
+
+      this.validateAttributes(nextColor, nextText);
+      return await this.prismaService.productCharacteristic.update({
+        where: { id },
+        data: {
+          ...dto,
+        },
+      });
+    } catch (error) {
+      handleProductCharacteristicError(error);
+    }
+  }
+
+  async remove(id: string): Promise<void> {
+    try {
+      await this.prismaService.productCharacteristic.delete({
+        where: { id },
+      });
+    } catch (error) {
+      handleProductCharacteristicError(error);
     }
   }
 }
