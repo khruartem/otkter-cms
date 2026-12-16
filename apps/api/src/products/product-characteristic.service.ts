@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -8,6 +12,7 @@ import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 import { productCharacteristicErrorMessages } from './config/product-characteristic-error-messages.js';
 
 import type { ProductCharacteristic } from '../generated/prisma/client.js';
+import { UpdateProductCharacteristicDto } from './dto/update-product-characteristic.dto.js';
 
 @Injectable()
 export class ProductCharacteristicsService {
@@ -38,6 +43,32 @@ export class ProductCharacteristicsService {
           characteristicList: {
             connect: { id: characteristicListId },
           },
+        },
+      });
+    } catch (error) {
+      handlePrismaError(error, productCharacteristicErrorMessages);
+    }
+  }
+
+  async update(
+    id: string,
+    dto: UpdateProductCharacteristicDto,
+  ): Promise<ProductCharacteristic> {
+    try {
+      const characteristic =
+        await this.prismaService.productCharacteristic.findUniqueOrThrow({
+          where: { id },
+        });
+
+      const nextColor =
+        dto.color === undefined ? characteristic.color : dto.color;
+      const nextText = dto.text === undefined ? characteristic.text : dto.text;
+
+      this.validateAttributes(nextColor, nextText);
+      return await this.prismaService.productCharacteristic.update({
+        where: { id },
+        data: {
+          ...dto,
         },
       });
     } catch (error) {
