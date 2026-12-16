@@ -23,7 +23,7 @@ import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 import { CreateProductCharacteristicListDto } from './dto/create-product-characteristic-list.dto.js';
-import { ResponseProductCharacteristicListDto } from './dto/response-product-characteristic-list.dto.js';
+import type { ResponseProductCharacteristicListDto } from './dto/response-product-characteristic-list.dto.js';
 
 import type { ProductCategory } from '../generated/prisma/client.js';
 

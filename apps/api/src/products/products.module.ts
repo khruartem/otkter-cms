@@ -8,6 +8,7 @@ import { OrderingModule } from '../ordering/ordering.module.js';
 
 import { ProductsController } from './products.controller.js';
 import { ProductCharacteristicListsController } from './product-characteristic-lists.controller.js';
+import { ProductCharacteristicsController } from './product-characteristics.controller.js';
 
 import { ProductsService } from './products.service.js';
 import { ProductCharacteristicListsService } from './product-characteristic-lists.service.js';
@@ -17,7 +18,11 @@ import { ProductResponseMapper } from './mappers/product-response.mapper.js';
 import { ProductOrderingAdapter } from './adapters/product-ordering.adapter.js';
 
 @Module({
-  controllers: [ProductsController, ProductCharacteristicListsController],
+  controllers: [
+    ProductsController,
+    ProductCharacteristicListsController,
+    ProductCharacteristicsController,
+  ],
   providers: [
     ProductsService,
     ProductCharacteristicListsService,

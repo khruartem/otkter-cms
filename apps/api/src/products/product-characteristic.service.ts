@@ -1,18 +1,13 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 
 import { CreateProductCharacteristicDto } from './dto/create-product-characteristic.dto.js';
+import { UpdateProductCharacteristicDto } from './dto/update-product-characteristic.dto.js';
 
-import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
-import { productCharacteristicErrorMessages } from './config/product-characteristic-error-messages.js';
+import { handleProductCharacteristicError } from './utils/handle-product-characteristic-error.js';
 
 import type { ProductCharacteristic } from '../generated/prisma/client.js';
-import { UpdateProductCharacteristicDto } from './dto/update-product-characteristic.dto.js';
 
 @Injectable()
 export class ProductCharacteristicsService {
@@ -46,7 +41,7 @@ export class ProductCharacteristicsService {
         },
       });
     } catch (error) {
-      handlePrismaError(error, productCharacteristicErrorMessages);
+      handleProductCharacteristicError(error);
     }
   }
 
@@ -72,7 +67,17 @@ export class ProductCharacteristicsService {
         },
       });
     } catch (error) {
-      handlePrismaError(error, productCharacteristicErrorMessages);
+      handleProductCharacteristicError(error);
+    }
+  }
+
+  async remove(id: string): Promise<void> {
+    try {
+      await this.prismaService.productCharacteristic.delete({
+        where: { id },
+      });
+    } catch (error) {
+      handleProductCharacteristicError(error);
     }
   }
 }
