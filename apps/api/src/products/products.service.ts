@@ -8,11 +8,11 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 
-import { handleProductError } from './utils/handle-product-error.js';
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 
 import { productOrderBy } from './config/product-order-by.js';
 import { productCategoryErrorMessages } from './config/product-category-error-messages.js';
+import { productErrorMessages } from './config/product-error-messages.js';
 import { productDetailsInclude } from './config/product-details-include.js';
 
 import type { ProductDetails } from './types.js';
@@ -35,7 +35,7 @@ export class ProductsService {
         include: productDetailsInclude,
       });
     } catch (error) {
-      handleProductError(error);
+      handlePrismaError(error, productErrorMessages);
     }
   }
 
@@ -69,7 +69,7 @@ export class ProductsService {
         include: productDetailsInclude,
       });
     } catch (error) {
-      handleProductError(error);
+      handlePrismaError(error, productErrorMessages);
     }
   }
 
@@ -84,7 +84,7 @@ export class ProductsService {
           }),
       );
     } catch (error) {
-      handleProductError(error);
+      handlePrismaError(error, productErrorMessages);
     }
   }
 
