@@ -18,10 +18,10 @@ import { ProjectResponseMapper } from './mappers/project-response.mapper.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import type { ResponseProjectDto } from './dto/response-project.dto.js';
-import { AddProjectCategoryDto } from './dto/add-project-category.dto.js';
 import { AddPersonParticipantDto } from '../persons/dto/add-person-participant.dto.js';
 import { ReorderDto } from '../ordering/dto/reorder.dto.js';
 import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
+import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 
 import type {
   ProjectCategory,
@@ -106,7 +106,7 @@ export class ProjectsController {
   @Post(':id/categories')
   async addProjectCategory(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AddProjectCategoryDto,
+    @Body() dto: AssignCategoryDto,
   ): Promise<ProjectCategory> {
     return this.projectsService.assignCategory(id, dto);
   }

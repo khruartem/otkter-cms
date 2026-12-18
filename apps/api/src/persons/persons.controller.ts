@@ -18,9 +18,9 @@ import { PersonResponseMapper } from './mappers/person-response.mapper.js';
 import { CreatePersonDto } from './dto/create-person.dto.js';
 import type { ResponsePersonDto } from './dto/response-person.dto.js';
 import { UpdatePersonDto } from './dto/update-person.dto.js';
-import { AddPersonCategoryDto } from './dto/add-person-category.dto.js';
 import { ReorderDto } from '../ordering/dto/reorder.dto.js';
 import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
+import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 
 import type { PersonCategory } from '../generated/prisma/client.js';
 
@@ -100,7 +100,7 @@ export class PersonsController {
   @Post(':id/categories')
   async addPersonCategory(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AddPersonCategoryDto,
+    @Body() dto: AssignCategoryDto,
   ): Promise<PersonCategory> {
     return this.personsService.assignCategory(id, dto);
   }
