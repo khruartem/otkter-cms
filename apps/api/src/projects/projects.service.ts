@@ -6,9 +6,9 @@ import { ProjectOrderingAdapter } from './adapters/project-ordering.adapter.js';
 
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
-import { AddProjectCategoryDto } from './dto/add-project-category.dto.js';
 import { AddPersonParticipantDto } from '../persons/dto/add-person-participant.dto.js';
 import { UpdatePersonParticipantDto } from '../persons/dto/update-person-participant.dto.js';
+import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 
 import type { ProjectDetails } from './types.js';
 import type {
@@ -94,7 +94,7 @@ export class ProjectsService {
 
   async assignCategory(
     projectId: string,
-    dto: AddProjectCategoryDto,
+    dto: AssignCategoryDto,
   ): Promise<ProjectCategory> {
     try {
       return await this.prismaService.projectCategory.create({

@@ -6,7 +6,7 @@ import { PersonOrderingAdapter } from './adapters/person-ordering.adapter.js';
 
 import { CreatePersonDto } from './dto/create-person.dto.js';
 import { UpdatePersonDto } from './dto/update-person.dto.js';
-import { AddPersonCategoryDto } from './dto/add-person-category.dto.js';
+import { AssignCategoryDto } from '../categories/dto/assign-category.dto.js';
 
 import { personDetailsInclude } from './config/person-details-include.js';
 import { personCategoryErrorMessages } from './config/person-category-error-messages.js';
@@ -90,7 +90,7 @@ export class PersonsService {
 
   async assignCategory(
     personId: string,
-    dto: AddPersonCategoryDto,
+    dto: AssignCategoryDto,
   ): Promise<PersonCategory> {
     try {
       return await this.prismaService.personCategory.create({
