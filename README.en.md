@@ -14,7 +14,7 @@ Alongside solving a real-world problem, the project is an in-depth exploration o
 
 ## Project Status
 
-🚧 **Active backend development. Services and Products are implemented within their agreed scope. Next milestone: local Photo and SocialMedia ordering, after the remaining Product error-handling check.**
+🚧 **Active backend development. Services and Products are implemented within their agreed scope. Next milestone: local Photo and SocialMedia ordering.**
 
 | Area | Status |
 |---|---|
@@ -29,7 +29,7 @@ Alongside solving a real-world problem, the project is an in-depth exploration o
 | Publication / Auth / Public API | Requirements partially defined; implementation pending |
 | Backend QA / Admin frontend / CI/CD | Planned; admin stack agreed |
 
-As of December 19, 2026, the developer confirmed 273/273 manual functional scenarios for Products and 30/30 targeted category regression scenarios (303/303 total), plus build and lint after PR #139. A final code review identified an open verification of duplicate-slug and image-role conflict handling (see TD-20). As of December 8, 2026, the developer confirmed 108/108 manual functional scenarios for ServicesModule and 27/27 targeted regression scenarios for ProjectsModule after the participant refactoring (135/135 total), as well as a successful build and application startup. Earlier, global person ordering and rejection of direct position changes passed 14 manual scenarios. These are not automated test coverage metrics. Systematic automated testing across all backend modules is planned as a dedicated phase after backend implementation and architecture review. See the [development status](docs/context/DEVELOPMENT_STATUS.md) and [test scenario record](docs/testing/services-manual.md) for details.
+As of December 20, 2026, the developer confirmed 273/273 manual functional scenarios for Products, 30/30 targeted category regression scenarios and 12/12 uniqueness regression scenarios (315/315 total), plus build and lint after PR #139. P2002 handling was restored in PR #140 and its message corrected in PR #141 (TD-20 closed). As of December 8, 2026, the developer confirmed 108/108 manual functional scenarios for ServicesModule and 27/27 targeted regression scenarios for ProjectsModule after the participant refactoring (135/135 total), as well as a successful build and application startup. Earlier, global person ordering and rejection of direct position changes passed 14 manual scenarios. These are not automated test coverage metrics. Systematic automated testing across all backend modules is planned as a dedicated phase after backend implementation and architecture review. See the [development status](docs/context/DEVELOPMENT_STATUS.md) and [Service test record](docs/testing/services-manual.md) and [Product test record](docs/testing/products-manual.md) for details.
 
 ## Architecture
 
@@ -116,7 +116,7 @@ Project documentation is primarily in Russian. Both README versions are maintain
 - [x] API foundation, configuration, image storage, categories
 - [x] Projects and Persons: basic CRUD and global ordering
 - [x] ServicesModule: CRUD, global ordering, participants, gallery
-- [x] ProductsModule: CRUD, global ordering, categories, gallery and characteristics (remaining error-handling check, TD-20)
+- [x] ProductsModule: CRUD, global ordering, categories, gallery and characteristics
 - [ ] Local ordering for Photo and SocialMedia
 - [ ] Remaining related entities, publication, public API, and authentication
 - [ ] Backend architecture review
