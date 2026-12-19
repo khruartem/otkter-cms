@@ -14,7 +14,7 @@ Alongside solving a real-world problem, the project is an in-depth exploration o
 
 ## Project Status
 
-🚧 **Active backend development. ServicesModule is complete within its agreed scope. Next milestone: ProductModule.**
+🚧 **Active backend development. Services and Products are implemented within their agreed scope. Next milestone: local Photo and SocialMedia ordering, after the remaining Product error-handling check.**
 
 | Area | Status |
 |---|---|
@@ -23,13 +23,13 @@ Alongside solving a real-world problem, the project is an in-depth exploration o
 | Services | CRUD, global ordering, five image roles, participants, and gallery |
 | Categories / Events | Category CRUD and project event management |
 | Storage / Images | S3, image uploads, WebP conversion, metadata, and restricted deletion |
-| Photos / SocialMedias | Operations for Project/Person/Service (Photo) and Person (SocialMedia); local ordering is pending |
-| Ordering | Reusable transactional service with Project, Person, and Service adapters |
-| Product | Database model exists; API and global ordering are pending |
+| Photos / SocialMedias | Operations for Project/Person/Service/Product (Photo) and Person (SocialMedia); local ordering is pending |
+| Ordering | Reusable transactional service with Project, Person, Service, and Product adapters |
+| Products | CRUD, global ordering, four image roles, categories, gallery, characteristic lists and items |
 | Publication / Auth / Public API | Requirements partially defined; implementation pending |
 | Backend QA / Admin frontend / CI/CD | Planned; admin stack agreed |
 
-As of December 8, 2026, the developer confirmed 108/108 manual functional scenarios for ServicesModule and 27/27 targeted regression scenarios for ProjectsModule after the participant refactoring (135/135 total), as well as a successful build and application startup. Earlier, global person ordering and rejection of direct position changes passed 14 manual scenarios. These are not automated test coverage metrics. Systematic automated testing across all backend modules is planned as a dedicated phase after backend implementation and architecture review. See the [development status](docs/context/DEVELOPMENT_STATUS.md) and [test scenario record](docs/testing/services-manual.md) for details.
+As of December 19, 2026, the developer confirmed 273/273 manual functional scenarios for Products and 30/30 targeted category regression scenarios (303/303 total), plus build and lint after PR #139. A final code review identified an open verification of duplicate-slug and image-role conflict handling (see TD-20). As of December 8, 2026, the developer confirmed 108/108 manual functional scenarios for ServicesModule and 27/27 targeted regression scenarios for ProjectsModule after the participant refactoring (135/135 total), as well as a successful build and application startup. Earlier, global person ordering and rejection of direct position changes passed 14 manual scenarios. These are not automated test coverage metrics. Systematic automated testing across all backend modules is planned as a dedicated phase after backend implementation and architecture review. See the [development status](docs/context/DEVELOPMENT_STATUS.md) and [test scenario record](docs/testing/services-manual.md) for details.
 
 ## Architecture
 
@@ -59,14 +59,14 @@ otkter-cms/
 └── README.en.md
 ```
 
-Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, Ordering, and Services. Configuration is centralized through NestJS ConfigModule. The admin application has not been created yet.
+Implemented API modules: Prisma, Storage, Images, Categories, Projects, Events, Persons, SocialMedias, Photos, Ordering, Services, and Products. Configuration is centralized through NestJS ConfigModule. The admin application has not been created yet.
 
 ### Key design decisions
 
 - **Relational integrity:** UUIDs, foreign keys, unique constraints, CHECK constraints, and indexes. Prisma complements rather than replaces SQL knowledge.
 - **Media:** a separate Image model stores metadata and object keys; physical files reside in S3. Any existing reference prevents image deletion (RESTRICT). A public bucket is used for the MVP; direct URL access to draft images is an accepted limitation.
-- **Ordering:** nullable `sortOrder`, contiguous positions from 1 to N, shared logic, domain adapters, transactions, and PostgreSQL advisory locks. Global uniqueness is implemented for Project, Person, and Service. Local ordering scopes are pending integration.
-- **Contracts:** explicit DTOs, include configurations, and response mappers; shared participant contract and mapper for Project/Service without merging domain operations.
+- **Ordering:** nullable `sortOrder`, contiguous positions from 1 to N, shared logic, domain adapters, transactions, and PostgreSQL advisory locks. Global uniqueness is implemented for Project, Person, Service, and Product. Local ordering scopes are pending integration.
+- **Contracts:** explicit DTOs, include configurations, and response mappers; shared participant contract and mapper for Project/Service without merging domain operations; shared AssignCategoryDto and a single ProductResponseMapper for nested characteristics.
 - **Publication:** independent draft/published states. The target design uses dedicated state transition operations and business validation.
 - **Access:** the target requirement is approved corporate accounts with a single active session across the CMS. The specific authentication mechanism has not yet been finalized.
 
@@ -106,6 +106,8 @@ Project documentation is primarily in Russian. Both README versions are maintain
 | [TECHNICAL_DEBT](docs/context/TECHNICAL_DEBT.md) | Technical debt, deferred decisions, and open questions |
 | [Services API](docs/api/services.md) | Implemented REST contracts for services, participants, and photos |
 | [Services tests](docs/testing/services-manual.md) | Manual and regression test scenario record |
+| [Products API](docs/api/products.md) | Implemented REST contracts for products, categories, photos and characteristics |
+| [Products tests](docs/testing/products-manual.md) | Manual and regression scenario record |
 | [AGENTS.md](AGENTS.md) | Working guidelines for AI assistants |
 
 ## Roadmap
@@ -114,7 +116,7 @@ Project documentation is primarily in Russian. Both README versions are maintain
 - [x] API foundation, configuration, image storage, categories
 - [x] Projects and Persons: basic CRUD and global ordering
 - [x] ServicesModule: CRUD, global ordering, participants, gallery
-- [ ] ProductModule
+- [x] ProductsModule: CRUD, global ordering, categories, gallery and characteristics (remaining error-handling check, TD-20)
 - [ ] Local ordering for Photo and SocialMedia
 - [ ] Remaining related entities, publication, public API, and authentication
 - [ ] Backend architecture review

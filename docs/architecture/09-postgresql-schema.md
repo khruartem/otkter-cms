@@ -1,6 +1,6 @@
 # PostgreSQL Schema
 
-Актуальность: main `3074319b2648780f8fb5e79f85511843bf53135a` (08.12.2026, PR #128). Источник физической реализации — `prisma/schema.prisma` и SQL-миграции вместе. CHECK и partial indexes могут быть определены только в SQL. Документ не утверждает, что все описанные модели уже имеют API.
+Актуальность: main `cfd0252c265c4703a612f697030cccecf7e6930f` (19.12.2026, PR #139). Источник физической реализации — `prisma/schema.prisma` и SQL-миграции вместе. CHECK и partial indexes могут быть определены только в SQL. Документ не утверждает, что все описанные модели уже имеют API.
 
 ## 1. Общие принципы
 
@@ -386,7 +386,7 @@ person.icon 0..1 ↔ 0..1 image
 | short_description | TEXT | Да |  | Короткое описание |
 | description | TEXT | Да |  | Основное описание |
 | price | NUMERIC(10,2) | Да | CHECK >= 0 | Цена |
-| sort_order | INTEGER | Да | CHECK >= 1 | Порядок |
+| sort_order | INTEGER | Да | UNIQUE, CHECK >= 1 | Порядок |
 | image_id | UUID | Да | UNIQUE, FK → image.id | Картинка карточки |
 | poster_id | UUID | Да | UNIQUE, FK → image.id | Постер |
 | preview_id | UUID | Да | UNIQUE, FK → image.id | Превью |
@@ -415,13 +415,14 @@ product.icon 0..1 ↔ 0..1 image
 - `icon_id` уникален в пределах этой таблицы и роли.
 - `CHECK (sort_order >= 1)`; NULL допускается.
 - `publication_status` принимает только `draft` или `published`.
-- UNIQUE для sort_order пока не добавлен; предстоит миграция при реализации модуля.
+- `sort_order` уникален в пределах таблицы (Product.sortOrder Int? @unique); миграция `20261209112608_unique_product_sort_order`. CHECK уже существовал.
 - `CHECK (price >= 0)`; NULL допускается для черновика.
 - `is_available` по умолчанию true, `requires_characteristics` — false.
 
 #### Индексы
 
 - уникальный индекс по `slug`;
+- уникальный индекс `product_sort_order_key` по `sort_order`;
 - уникальный индекс по `image_id`;
 - уникальный индекс по `poster_id`;
 - уникальный индекс по `preview_id`;
@@ -989,7 +990,7 @@ product_characteristic 1 ─── 1 product_characteristic_list
 
 #### Ограничения
 
-- `CHECK (num_nonnulls(color, text) >= 1)`
+- `CHECK (num_nonnulls(color, text) >= 1)` — именованное ограничение `product_characteristic_at_least_one_attribute` из init; не добавлялось повторно. Оно гарантирует хотя бы один не-NULL атрибут, но не формат HEX/непробельность текста (API/service). Обе вложенные таблицы не имеют sort_order.
 
 #### Индексы
 
@@ -1038,20 +1039,21 @@ product_characteristic 1 ─── 1 product_characteristic_list
 | Project | Все проекты | Есть | Глобальный | Реализован |
 | Person | Все персоны | Есть | Глобальный | Реализован |
 | Service | Все услуги | Есть | Глобальный | Реализован |
-| Product | Все товары | Есть | Пока нет | План |
+| Product | Все товары | Есть | Глобальный | Реализован |
 | Photo | Один владелец | Есть | Четыре составных индекса | План |
 | SocialMedia | Одна персона | Есть | `(person_id, sort_order)` | План |
 
-Все шесть `sort_order` nullable. CHECK добавлен миграцией `20261125123742_add_photo_sort_order_and_constraints`. PostgreSQL допускает NULL в CHECK и несколько NULL в обычном UNIQUE; отдельный partial unique index не требуется ради одного только NULL. Уникальность Project, Person и Service добавлена отдельными миграциями (для Service — `20261205112427_unique_service_sort_order`); SocialMedia — `20261124122754_add_social_media_sort_order`; Photo — `20261125123742_add_photo_sort_order_and_constraints`.
+Все шесть `sort_order` nullable. CHECK добавлен миграцией `20261125123742_add_photo_sort_order_and_constraints`. PostgreSQL допускает NULL в CHECK и несколько NULL в обычном UNIQUE; отдельный partial unique index не требуется ради одного только NULL. Уникальность Project, Person, Service и Product добавлена отдельными миграциями (для Service — `20261205112427_unique_service_sort_order`, для Product — `20261209112608_unique_product_sort_order`); SocialMedia — `20261124122754_add_social_media_sort_order`; Photo — `20261125123742_add_photo_sort_order_and_constraints`.
 
-Непрерывность 1..N обеспечивается application layer, не UNIQUE/CHECK. OrderingService использует транзакционный advisory lock по области, временный сброс позиций в NULL и последовательное назначение. Перестановка принимает точный набор упорядоченных UUID; включение и исключение — отдельные операции. Удаление упорядоченной сущности и пересчёт позиций выполняются в одной транзакции. Project/Person/Service не принимают sortOrder в обычных входных DTO. Service использует `ServiceOrderingAdapter` с `lockKey = 'services'`. Product остаётся следующим этапом. В Photo/SocialMedia прямое назначение пока остаётся до локальной интеграции.
+Непрерывность 1..N обеспечивается application layer, не UNIQUE/CHECK. OrderingService использует транзакционный advisory lock по области, временный сброс позиций в NULL и последовательное назначение. Перестановка принимает точный набор упорядоченных UUID; включение и исключение — отдельные операции. Удаление упорядоченной сущности и пересчёт позиций выполняются в одной транзакции. Project/Person/Service/Product не принимают sortOrder в обычных входных DTO. Service использует `ServiceOrderingAdapter` с `lockKey = 'services'`. Product использует ProductOrderingAdapter с lockKey = 'products'. В Photo/SocialMedia прямое назначение пока остаётся до локальной интеграции.
 
-Миграция Service добавляет только индекс (повторный CHECK не требуется):
+Миграции Service и Product добавляют только индекс (повторный CHECK не требуется):
 
 ```sql
 CREATE UNIQUE INDEX "service_sort_order_key" ON "service"("sort_order");
+CREATE UNIQUE INDEX "product_sort_order_key" ON "product"("sort_order");
 ```
 
-При применении миграции существующие ненулевые значения должны быть уникальны; наличие нескольких NULL не мешает созданию индекса. Применение миграции и генерация Prisma Client подтверждены пользователем. Ручные сценарии подтвердили глобальный порядок Service и независимость доменов при последовательных операциях; конкурентность/rollback проверяются отдельно на этапе QA.
+При применении миграции существующие ненулевые значения должны быть уникальны; наличие нескольких NULL не мешает созданию индекса. Применение миграции и генерация Prisma Client подтверждены пользователем. Ручные сценарии подтвердили глобальный порядок Service/Product и независимость доменов при последовательных операциях; конкурентность/rollback проверяются отдельно на этапе QA.
 
 Схема авторизации ещё не разработана; будущие модели пользователей и сессий не включены в физическую схему.
