@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { OrderingService } from '../ordering/ordering.service.js';
 
 import { CreateSocialMediaDto } from './dto/create-social-media.dto.js';
 import { UpdateSocialMediaDto } from './dto/update-social-media.dto.js';
@@ -11,10 +12,14 @@ import { socialMediaDetailsInclude } from './config/social-media-details-include
 
 import type { SocialMediaDetails } from './types.js';
 import { socialMediaErrorMessages } from './config/social-media-error-messages.js';
+import { SocialMediaOrderingAdapter } from './adapters/social-media-ordering.adapter.js';
 
 @Injectable()
 export class SocialMediasService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly orderingService: OrderingService,
+  ) {}
 
   async create(
     personId: string,
@@ -77,11 +82,85 @@ export class SocialMediasService {
 
   async remove(id: string): Promise<void> {
     try {
-      await this.prismaService.socialMedia.delete({
-        where: { id },
-      });
+      const { personId } =
+        await this.prismaService.socialMedia.findUniqueOrThrow({
+          where: { id },
+          select: { personId: true },
+        });
+
+      const socialMediaOrderingAdapter = new SocialMediaOrderingAdapter(
+        personId,
+      );
+
+      await this.orderingService.removeEntity(
+        socialMediaOrderingAdapter,
+        (tx) =>
+          tx.socialMedia.delete({
+            where: { id, personId },
+            select: { sortOrder: true },
+          }),
+      );
     } catch (error) {
       handlePrismaError(error, socialMediaErrorMessages);
     }
+  }
+
+  private async ensurePersonExists(id: string): Promise<void> {
+    const person = await this.prismaService.person.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!person) {
+      throw new NotFoundException('Персона не найдена!');
+    }
+  }
+
+  async reorder(personId: string, ids: string[]): Promise<void> {
+    await this.ensurePersonExists(personId);
+
+    const normalizedIds = ids.map((id) => id.toLowerCase());
+
+    const socialMediaOrderingAdapter = new SocialMediaOrderingAdapter(personId);
+
+    await this.orderingService.reorder(
+      normalizedIds,
+      socialMediaOrderingAdapter,
+    );
+  }
+
+  async insertIntoOrder(
+    personId: string,
+    id: string,
+    position: number,
+  ): Promise<void> {
+    await this.ensurePersonExists(personId);
+
+    const normalizedId = id.toLowerCase();
+
+    const socialMediaOrderingAdapter = new SocialMediaOrderingAdapter(personId);
+
+    await this.orderingService.insertIntoOrder(
+      normalizedId,
+      position,
+      socialMediaOrderingAdapter,
+    );
+  }
+
+  async removeFromOrder(personId: string, id: string): Promise<void> {
+    await this.ensurePersonExists(personId);
+
+    const normalizedId = id.toLowerCase();
+
+    const socialMediaOrderingAdapter = new SocialMediaOrderingAdapter(personId);
+
+    await this.orderingService.removeFromOrder(
+      normalizedId,
+      socialMediaOrderingAdapter,
+    );
   }
 }
