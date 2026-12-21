@@ -126,9 +126,9 @@ export class OrderingService {
     await this.prismaService.$transaction(async (tx) => {
       await this.acquireOrderingLock(tx, adapter);
 
-      const item = await onDelete(tx);
+      const { sortOrder } = await onDelete(tx);
 
-      if (item.sortOrder !== null) {
+      if (sortOrder !== null) {
         const ordered = await adapter.findOrdered(tx);
 
         const ids = ordered.map((item) => item.id);
