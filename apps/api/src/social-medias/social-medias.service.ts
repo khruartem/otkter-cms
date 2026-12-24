@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderingService } from '../ordering/ordering.service.js';
+import { SocialMediaOrderingAdapter } from './adapters/social-media-ordering.adapter.js';
 
 import { CreateSocialMediaDto } from './dto/create-social-media.dto.js';
 import { UpdateSocialMediaDto } from './dto/update-social-media.dto.js';
@@ -9,10 +10,10 @@ import { UpdateSocialMediaDto } from './dto/update-social-media.dto.js';
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
 
 import { socialMediaDetailsInclude } from './config/social-media-details-include.js';
+import { socialMediaErrorMessages } from './config/social-media-error-messages.js';
+import { socialMediaOrderBy } from './config/social-media-order-by.js';
 
 import type { SocialMediaDetails } from './types.js';
-import { socialMediaErrorMessages } from './config/social-media-error-messages.js';
-import { SocialMediaOrderingAdapter } from './adapters/social-media-ordering.adapter.js';
 
 @Injectable()
 export class SocialMediasService {
@@ -43,7 +44,7 @@ export class SocialMediasService {
       where: {
         personId,
       },
-      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      orderBy: socialMediaOrderBy,
       include: socialMediaDetailsInclude,
     });
   }
