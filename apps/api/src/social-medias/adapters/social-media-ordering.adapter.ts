@@ -1,6 +1,8 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { OrderingAdapter } from '../../ordering/types.js';
 
+import { socialMediaOrderBy } from '../config/social-media-order-by.js';
+
 export class SocialMediaOrderingAdapter implements OrderingAdapter {
   readonly lockKey: string;
 
@@ -17,7 +19,7 @@ export class SocialMediaOrderingAdapter implements OrderingAdapter {
         },
       },
       select: { id: true },
-      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      orderBy: socialMediaOrderBy,
     });
   }
 
