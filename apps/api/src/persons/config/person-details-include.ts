@@ -1,9 +1,11 @@
 import { Prisma } from '../../generated/prisma/client.js';
 
 import { categoryImagesInclude } from '../../categories/config/category-images-include.js';
-import { socialMediaDetailsInclude } from '../../social-medias/config/social-media-details-include.js';
 import { photoDetailsInclude } from '../../photos/config/photo-details-include.js';
+import { socialMediaDetailsInclude } from '../../social-medias/config/social-media-details-include.js';
+
 import { socialMediaOrderBy } from '../../social-medias/config/social-media-order-by.js';
+import { photoOrderBy } from '../../photos/config/photo-order-by.js';
 
 export const personDetailsInclude = {
   image: true,
@@ -23,6 +25,6 @@ export const personDetailsInclude = {
   },
   photos: {
     include: photoDetailsInclude,
-    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    orderBy: photoOrderBy,
   },
 } as const satisfies Prisma.PersonInclude;

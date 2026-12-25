@@ -4,6 +4,8 @@ import { categoryImagesInclude } from '../../categories/config/category-images-i
 import { personDetailsInclude } from '../../persons/config/person-details-include.js';
 import { photoDetailsInclude } from '../../photos/config/photo-details-include.js';
 
+import { photoOrderBy } from '../../photos/config/photo-order-by.js';
+
 export const projectDetailsInclude = {
   image: true,
   poster: true,
@@ -30,6 +32,6 @@ export const projectDetailsInclude = {
   },
   photos: {
     include: photoDetailsInclude,
-    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    orderBy: photoOrderBy,
   },
 } as const satisfies Prisma.ProjectInclude;

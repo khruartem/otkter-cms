@@ -4,6 +4,8 @@ import { categoryImagesInclude } from '../../categories/config/category-images-i
 import { photoDetailsInclude } from '../../photos/config/photo-details-include.js';
 import { productCharacteristicListDetailsInclude } from './product-characteristic-list-details-include.js';
 
+import { photoOrderBy } from '../../photos/config/photo-order-by.js';
+
 export const productDetailsInclude = {
   image: true,
   poster: true,
@@ -18,7 +20,7 @@ export const productDetailsInclude = {
   },
   photos: {
     include: photoDetailsInclude,
-    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    orderBy: photoOrderBy,
   },
   characteristicLists: {
     include: productCharacteristicListDetailsInclude,
