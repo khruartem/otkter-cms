@@ -3,6 +3,8 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { personDetailsInclude } from '../../persons/config/person-details-include.js';
 import { photoDetailsInclude } from '../../photos/config/photo-details-include.js';
 
+import { photoOrderBy } from '../../photos/config/photo-order-by.js';
+
 export const serviceDetailsInclude = {
   image: true,
   poster: true,
@@ -18,6 +20,6 @@ export const serviceDetailsInclude = {
   },
   photos: {
     include: photoDetailsInclude,
-    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    orderBy: photoOrderBy,
   },
 } as const satisfies Prisma.ServiceInclude;
