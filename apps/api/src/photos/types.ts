@@ -1,4 +1,4 @@
-import { Prisma } from '../generated/prisma/client.js';
+import { Photo, Prisma } from '../generated/prisma/client.js';
 
 import { photoDetailsInclude } from './config/photo-details-include.js';
 
@@ -23,3 +23,8 @@ export type PhotoOwnerScope =
       type: 'product';
       productId: string;
     };
+
+export type PhotoOwnerFields = Pick<
+  Photo,
+  'personId' | 'productId' | 'projectId' | 'serviceId'
+>;
