@@ -28,3 +28,17 @@ export type PhotoOwnerFields = Pick<
   Photo,
   'personId' | 'productId' | 'projectId' | 'serviceId'
 >;
+
+export type PhotoOwnerWhere =
+  | {
+      projectId: string;
+    }
+  | {
+      serviceId: string;
+    }
+  | {
+      personId: string;
+    }
+  | {
+      productId: string;
+    };
