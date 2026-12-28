@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { ImagesModule } from '../images/images.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
+import { OrderingModule } from '../ordering/ordering.module.js';
 
 import { PhotosController } from './photos.controller.js';
 import { ProjectPhotosController } from './project-photos.controller.js';
@@ -21,7 +22,7 @@ import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
     ServicePhotosController,
     ProductPhotosController,
   ],
-  imports: [PrismaModule, ImagesModule],
+  imports: [PrismaModule, ImagesModule, OrderingModule],
   exports: [PhotoResponseMapper],
 })
 export class PhotosModule {}
