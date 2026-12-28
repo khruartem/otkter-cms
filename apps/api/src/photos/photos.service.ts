@@ -33,7 +33,6 @@ export class PhotosService {
     try {
       return await this.prismaService.photo.create({
         data: {
-          sortOrder: dto.sortOrder,
           project: {
             connect: { id: projectId },
           },
@@ -55,7 +54,6 @@ export class PhotosService {
     try {
       return await this.prismaService.photo.create({
         data: {
-          sortOrder: dto.sortOrder,
           person: {
             connect: { id: personId },
           },
@@ -77,7 +75,6 @@ export class PhotosService {
     try {
       return await this.prismaService.photo.create({
         data: {
-          sortOrder: dto.sortOrder,
           service: {
             connect: { id: serviceId },
           },
@@ -99,7 +96,6 @@ export class PhotosService {
     try {
       return await this.prismaService.photo.create({
         data: {
-          sortOrder: dto.sortOrder,
           product: {
             connect: { id: productId },
           },
