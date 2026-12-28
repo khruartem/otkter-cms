@@ -6,7 +6,7 @@ import type { PhotoOwnerScope, PhotoOwnerWhere } from '../types.js';
 
 export class PhotoOrderingAdapter implements OrderingAdapter {
   readonly lockKey: string;
-  private readonly ownerWhere: PhotoOwnerWhere;
+  readonly ownerWhere: Readonly<PhotoOwnerWhere>;
 
   constructor(scope: PhotoOwnerScope) {
     switch (scope.type) {

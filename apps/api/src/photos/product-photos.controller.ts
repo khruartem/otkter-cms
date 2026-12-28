@@ -1,25 +1,86 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
 
 import { PhotosService } from './photos.service.js';
 import { PhotoResponseMapper } from './mappers/photo-response.mapper.js';
 
 import { CreatePhotoDto } from './dto/create-photo.dto.js';
 import type { ResponsePhotoDto } from './dto/response-photo.dto.js';
+import { ReorderDto } from '../ordering/dto/reorder.dto.js';
+import { InsertIntoOrderDto } from '../ordering/dto/insert-into-order.dto.js';
 
-@Controller('products/:id/photos')
+import type { PhotoOwnerScope } from './types.js';
+
+@Controller('products/:productId/photos')
 export class ProductPhotosController {
   constructor(
-    private readonly photoService: PhotosService,
+    private readonly photosService: PhotosService,
     private readonly photoResponseMapper: PhotoResponseMapper,
   ) {}
 
   @Post()
   async createPhoto(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
     @Body() dto: CreatePhotoDto,
   ): Promise<ResponsePhotoDto> {
-    const photo = await this.photoService.createForProduct(id, dto);
+    const photo = await this.photosService.createForProduct(productId, dto);
 
     return this.photoResponseMapper.toDto(photo);
+  }
+
+  @Put('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorderPhotos(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: ReorderDto,
+  ): Promise<void> {
+    const { ids } = dto;
+
+    const scope: PhotoOwnerScope = {
+      type: 'product',
+      productId,
+    };
+
+    await this.photosService.reorder(scope, ids);
+  }
+
+  @Put(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async insertPhotoIntoOrder(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InsertIntoOrderDto,
+  ): Promise<void> {
+    const { position } = dto;
+
+    const scope: PhotoOwnerScope = {
+      type: 'product',
+      productId,
+    };
+
+    await this.photosService.insertIntoOrder(scope, id, position);
+  }
+
+  @Delete(':id/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deletePhotoFromOrder(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    const scope: PhotoOwnerScope = {
+      type: 'product',
+      productId,
+    };
+
+    await this.photosService.removeFromOrder(scope, id);
   }
 }
