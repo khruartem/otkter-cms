@@ -32,7 +32,12 @@ export class PersonPhotosController {
     @Param('personId', ParseUUIDPipe) personId: string,
     @Body() dto: CreatePhotoDto,
   ): Promise<ResponsePhotoDto> {
-    const photo = await this.photosService.createForPerson(personId, dto);
+    const scope: PhotoOwnerScope = {
+      type: 'person',
+      personId,
+    };
+
+    const photo = await this.photosService.create(scope, dto);
 
     return this.photoResponseMapper.toDto(photo);
   }

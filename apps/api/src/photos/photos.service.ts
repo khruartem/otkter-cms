@@ -7,17 +7,14 @@ import { PhotoOrderingAdapter } from './adapters/photo-ordering.adapter.js';
 import { CreatePhotoDto } from './dto/create-photo.dto.js';
 
 import { handlePrismaError } from '../prisma/utils/handle-prisma-error.js';
+import { resolvePhotoOwnerScope } from './utils/resolve-photo-owner-scope.js';
+import { resolvePhotoCreateConfig } from './utils/resolve-photo-create-config.js';
 
-import { projectPhotoErrorMessages } from './config/project-photo-error-messages.js';
-import { servicePhotoErrorMessages } from './config/service-photo-error-messages.js';
-import { personPhotoErrorMessages } from './config/person-photo-error-messages.js';
-import { productPhotoErrorMessages } from './config/product-photo-error-messages.js';
 import { photoErrorMessages } from './config/photo-error-messages.js';
 
 import { photoDetailsInclude } from './config/photo-details-include.js';
 
 import type { PhotoDetails, PhotoOwnerScope } from './types.js';
-import { resolvePhotoOwnerScope } from './utils/resolve-photo-owner-scope.js';
 
 @Injectable()
 export class PhotosService {
@@ -26,37 +23,16 @@ export class PhotosService {
     private readonly orderingService: OrderingService,
   ) {}
 
-  async createForProject(
-    projectId: string,
+  async create(
+    scope: PhotoOwnerScope,
     dto: CreatePhotoDto,
   ): Promise<PhotoDetails> {
-    try {
-      return await this.prismaService.photo.create({
-        data: {
-          project: {
-            connect: { id: projectId },
-          },
-          image: {
-            connect: { id: dto.imageId },
-          },
-        },
-        include: photoDetailsInclude,
-      });
-    } catch (error) {
-      handlePrismaError(error, projectPhotoErrorMessages);
-    }
-  }
+    const { ownerData, errorMessages } = resolvePhotoCreateConfig(scope);
 
-  async createForPerson(
-    personId: string,
-    dto: CreatePhotoDto,
-  ): Promise<PhotoDetails> {
     try {
       return await this.prismaService.photo.create({
         data: {
-          person: {
-            connect: { id: personId },
-          },
+          ...ownerData,
           image: {
             connect: { id: dto.imageId },
           },
@@ -64,49 +40,7 @@ export class PhotosService {
         include: photoDetailsInclude,
       });
     } catch (error) {
-      handlePrismaError(error, personPhotoErrorMessages);
-    }
-  }
-
-  async createForService(
-    serviceId: string,
-    dto: CreatePhotoDto,
-  ): Promise<PhotoDetails> {
-    try {
-      return await this.prismaService.photo.create({
-        data: {
-          service: {
-            connect: { id: serviceId },
-          },
-          image: {
-            connect: { id: dto.imageId },
-          },
-        },
-        include: photoDetailsInclude,
-      });
-    } catch (error) {
-      handlePrismaError(error, servicePhotoErrorMessages);
-    }
-  }
-
-  async createForProduct(
-    productId: string,
-    dto: CreatePhotoDto,
-  ): Promise<PhotoDetails> {
-    try {
-      return await this.prismaService.photo.create({
-        data: {
-          product: {
-            connect: { id: productId },
-          },
-          image: {
-            connect: { id: dto.imageId },
-          },
-        },
-        include: photoDetailsInclude,
-      });
-    } catch (error) {
-      handlePrismaError(error, productPhotoErrorMessages);
+      handlePrismaError(error, errorMessages);
     }
   }
 
