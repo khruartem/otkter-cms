@@ -26,11 +26,15 @@ export class SocialMediasService {
     personId: string,
     dto: CreateSocialMediaDto,
   ): Promise<SocialMediaDetails> {
+    const { iconId, url, text } = dto;
+
     try {
       return await this.prismaService.socialMedia.create({
         data: {
           personId,
-          ...dto,
+          iconId,
+          url,
+          text,
         },
         include: socialMediaDetailsInclude,
       });
@@ -68,11 +72,15 @@ export class SocialMediasService {
     id: string,
     dto: UpdateSocialMediaDto,
   ): Promise<SocialMediaDetails> {
+    const { iconId, url, text } = dto;
+
     try {
       return await this.prismaService.socialMedia.update({
         where: { id },
         data: {
-          ...dto,
+          iconId,
+          url,
+          text,
         },
         include: socialMediaDetailsInclude,
       });
