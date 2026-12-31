@@ -9,7 +9,7 @@ import {
 export class CreateSocialMediaDto {
   @IsUUID()
   @IsOptional()
-  iconId?: string;
+  iconId?: string | null;
 
   @IsUrl({
     require_protocol: true,
