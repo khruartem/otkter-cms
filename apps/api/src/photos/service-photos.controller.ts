@@ -27,15 +27,19 @@ export class ServicePhotosController {
     private readonly photoResponseMapper: PhotoResponseMapper,
   ) {}
 
+  private createScope(serviceId: string): PhotoOwnerScope {
+    return {
+      type: 'service',
+      serviceId,
+    };
+  }
+
   @Post()
   async createPhoto(
     @Param('serviceId', ParseUUIDPipe) serviceId: string,
     @Body() dto: CreatePhotoDto,
   ): Promise<ResponsePhotoDto> {
-    const scope: PhotoOwnerScope = {
-      type: 'service',
-      serviceId,
-    };
+    const scope = this.createScope(serviceId);
 
     const photo = await this.photosService.create(scope, dto);
 
@@ -50,10 +54,7 @@ export class ServicePhotosController {
   ): Promise<void> {
     const { ids } = dto;
 
-    const scope: PhotoOwnerScope = {
-      type: 'service',
-      serviceId,
-    };
+    const scope = this.createScope(serviceId);
 
     await this.photosService.reorder(scope, ids);
   }
@@ -67,10 +68,7 @@ export class ServicePhotosController {
   ): Promise<void> {
     const { position } = dto;
 
-    const scope: PhotoOwnerScope = {
-      type: 'service',
-      serviceId,
-    };
+    const scope = this.createScope(serviceId);
 
     await this.photosService.insertIntoOrder(scope, id, position);
   }
@@ -81,10 +79,7 @@ export class ServicePhotosController {
     @Param('serviceId', ParseUUIDPipe) serviceId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    const scope: PhotoOwnerScope = {
-      type: 'service',
-      serviceId,
-    };
+    const scope = this.createScope(serviceId);
 
     await this.photosService.removeFromOrder(scope, id);
   }
